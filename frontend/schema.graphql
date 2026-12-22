@@ -9,13 +9,13 @@ type RootQueryType {
   owners: [Owner!]!
 
   "An active owner by ID, or an archived one with includeArchived."
-  owner(id: ID!, includeArchived: Boolean): Owner
+  owner(id: ID!, includeArchived: Boolean = false): Owner
 
   "The owner of a pet."
   petOwner(petId: ID!): Owner
 
   "An active pet by ID, or an archived one with includeArchived."
-  pet(id: ID!, includeArchived: Boolean): Pet
+  pet(id: ID!, includeArchived: Boolean = false): Pet
 
   "An owner's active pets, ordered by name."
   ownerPets(ownerId: ID!): [Pet!]!
@@ -51,13 +51,13 @@ type RootQueryType {
   A pet's appointments, ordered by start time. Filter by status, e.g.
   COMPLETED for history or SCHEDULED for upcoming visits.
   """
-  petAppointments(petId: ID!, status: AppointmentStatus, includeArchived: Boolean): [Appointment!]!
+  petAppointments(petId: ID!, status: AppointmentStatus, includeArchived: Boolean = false): [Appointment!]!
 
   """
   The appointments of all of an owner's pets (archived pets included),
   ordered by start time. Filter by status, e.g. SCHEDULED for upcoming visits.
   """
-  ownerAppointments(ownerId: ID!, status: AppointmentStatus, includeArchived: Boolean): [Appointment!]!
+  ownerAppointments(ownerId: ID!, status: AppointmentStatus, includeArchived: Boolean = false): [Appointment!]!
 
   """
   Owners (name, email, phone), pets (name, species) and vets (name, email)
@@ -70,15 +70,15 @@ type RootQueryType {
   search(
     term: String
 
-    archived: Boolean
+    archived: Boolean = false
 
     "Also search archived owners and pets. `archived` takes precedence."
-    includeArchived: Boolean
+    includeArchived: Boolean = false
 
     types: [SearchType!]
 
     "Results per group, 1 to 50."
-    limit: Int
+    limit: Int = 5
   ): SearchResults!
 }
 
