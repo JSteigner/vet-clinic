@@ -43,6 +43,7 @@ defmodule VetClinicWeb.ConnCase do
   Posts a GraphQL document to `/api/graphql` and returns the decoded JSON
   body, e.g. `%{"data" => %{"owner" => %{"name" => "Al"}}}`.
   """
+  @spec graphql(Plug.Conn.t(), String.t(), map()) :: map()
   def graphql(conn, query, variables \\ %{}) do
     conn
     |> ConnTest.dispatch(VetClinicWeb.Endpoint, :post, "/api/graphql", %{

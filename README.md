@@ -25,7 +25,7 @@ Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React +
 | GraphQL | Absinthe 1.12, Absinthe.Phoenix (subscriptions over Phoenix Channels), Dataloader |
 | Database | PostgreSQL 18 via Ecto |
 | Frontend | React 19, TypeScript 7 (strict), Vite 8, Apollo Client 4, React Router 7, Tailwind CSS 4, GraphQL Codegen |
-| Back-end quality | ExUnit with Faker, ExCoveralls (90% minimum), Credo (strict), Dialyzer, `mix format`, compile with warnings as errors, `mix hex.audit` |
+| Back-end quality | ExUnit with Faker, ExCoveralls (95% minimum), Credo (strict, `@spec` on every public function), Dialyzer, `mix format`, compile with warnings as errors, `mix xref` (no compile-time dependency chains), `mix hex.audit` |
 | Front-end quality | Vitest + Testing Library (90% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
 
 ## Status
@@ -188,7 +188,7 @@ Browser origins allowed to call the API (CORS) are set with `config :vet_clinic,
 ```bash
 cd backend
 mix precommit         # hex.audit, then everything in precommit.code
-mix precommit.code    # compile with warnings as errors, format, credo --strict, dialyzer, tests + 90% coverage; no audit, works offline
+mix precommit.code    # compile with warnings as errors, xref, unused-lock check, format, credo --strict, dialyzer, tests + 95% coverage; no audit, works offline
 mix coveralls.html    # browsable coverage report in cover/excoveralls.html
 ```
 
@@ -211,8 +211,8 @@ vet-clinic/
 ├── backend/                  # Phoenix + Absinthe API
 │   ├── lib/vet_clinic/       # Business logic: Clinic API, per-schema contexts
 │   ├── lib/vet_clinic_web/   # Web layer: endpoint, router, socket
-│   │   ├── schema.ex         # Root GraphQL schema
-│   │   ├── schema/           # Types, queries and mutations per context; error middleware
+│   │   ├── schema.ex         # The GraphQL schema: types, queries, mutations, subscription
+│   │   ├── schema/           # Its error middleware
 │   │   └── resolvers/        # Thin resolvers that call the Clinic API
 │   ├── priv/repo/            # Migrations and seeds
 │   └── test/                 # Domain tests, plus GraphQL tests over HTTP and the socket

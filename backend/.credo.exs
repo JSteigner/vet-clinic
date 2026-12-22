@@ -125,6 +125,8 @@
           {Credo.Check.Refactor.PipeChainStart, []},
           {Credo.Check.Readability.StrictModuleLayout,
            [order: ~w(moduledoc behaviour use import require alias)a]},
+          # Every public function needs a @spec.
+          {Credo.Check.Readability.Specs, []},
 
           #
           ## Refactoring Opportunities
@@ -194,7 +196,6 @@
           {Credo.Check.Readability.OneArityFunctionInPipe, []},
           {Credo.Check.Readability.SeparateAliasRequire, []},
           {Credo.Check.Readability.SingleFunctionToBlockPipe, []},
-          {Credo.Check.Readability.Specs, []},
           {Credo.Check.Readability.WithCustomTaggedTuple, []},
           {Credo.Check.Refactor.ABCSize, []},
           {Credo.Check.Refactor.AppendSingleItem, []},

@@ -4,6 +4,136 @@ schema {
   query: RootQueryType
 }
 
+type Owner {
+  id: ID!
+
+  name: String!
+
+  email: String!
+
+  phone: String
+
+  "When the owner was archived (soft-deleted), or null while active."
+  archivedAt: DateTime
+
+  "All of the owner's pets, including archived ones (check archivedAt)."
+  pets: [Pet!]!
+}
+
+input CreateOwnerInput {
+  name: String!
+  email: String!
+  phone: String
+}
+
+input UpdateOwnerInput {
+  name: String
+  email: String
+  phone: String
+}
+
+enum Species {
+  DOG
+  CAT
+  BIRD
+  RABBIT
+  OTHER
+}
+
+type Pet {
+  id: ID!
+
+  name: String!
+
+  species: Species!
+
+  breed: String
+
+  birthDate: Date
+
+  "When the pet was archived (soft-deleted), or null while active."
+  archivedAt: DateTime
+
+  owner: Owner!
+
+  appointments: [Appointment!]!
+}
+
+input CreatePetInput {
+  ownerId: ID!
+  name: String!
+  species: Species!
+  breed: String
+  birthDate: Date
+}
+
+input UpdatePetInput {
+  name: String
+  species: Species
+  breed: String
+  birthDate: Date
+}
+
+type Vet {
+  id: ID!
+  name: String!
+  email: String!
+  appointments: [Appointment!]!
+}
+
+input CreateVetInput {
+  name: String!
+  email: String!
+}
+
+input UpdateVetInput {
+  name: String
+  email: String
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+}
+
+type Appointment {
+  id: ID!
+  startsAt: DateTime!
+  reason: String!
+  status: AppointmentStatus!
+  pet: Pet!
+  vet: Vet!
+}
+
+input CreateAppointmentInput {
+  petId: ID!
+  vetId: ID!
+  startsAt: DateTime!
+  reason: String!
+}
+
+"Reschedule, or change the reason or vet. The pet can't be changed."
+input UpdateAppointmentInput {
+  startsAt: DateTime
+  reason: String
+  vetId: ID
+}
+
+enum SearchType {
+  OWNER
+  PET
+  VET
+}
+
+"Search results, grouped by type. Each group is only queried if selected."
+type SearchResults {
+  owners: [Owner!]!
+  pets: [Pet!]!
+  vets: [Vet!]!
+}
+
 type RootQueryType {
   "Active owners, ordered by name."
   owners: [Owner!]!
@@ -127,136 +257,6 @@ type RootMutationType {
 type RootSubscriptionType {
   "Fires when an appointment is booked, rescheduled or changes status."
   appointmentChanged: Appointment!
-}
-
-type Vet {
-  id: ID!
-  name: String!
-  email: String!
-  appointments: [Appointment!]!
-}
-
-input CreateVetInput {
-  name: String!
-  email: String!
-}
-
-input UpdateVetInput {
-  name: String
-  email: String
-}
-
-enum SearchType {
-  OWNER
-  PET
-  VET
-}
-
-"Search results, grouped by type. Each group is only queried if selected."
-type SearchResults {
-  owners: [Owner!]!
-  pets: [Pet!]!
-  vets: [Vet!]!
-}
-
-enum Species {
-  DOG
-  CAT
-  BIRD
-  RABBIT
-  OTHER
-}
-
-type Pet {
-  id: ID!
-
-  name: String!
-
-  species: Species!
-
-  breed: String
-
-  birthDate: Date
-
-  "When the pet was archived (soft-deleted), or null while active."
-  archivedAt: DateTime
-
-  owner: Owner!
-
-  appointments: [Appointment!]!
-}
-
-input CreatePetInput {
-  ownerId: ID!
-  name: String!
-  species: Species!
-  breed: String
-  birthDate: Date
-}
-
-input UpdatePetInput {
-  name: String
-  species: Species
-  breed: String
-  birthDate: Date
-}
-
-type Owner {
-  id: ID!
-
-  name: String!
-
-  email: String!
-
-  phone: String
-
-  "When the owner was archived (soft-deleted), or null while active."
-  archivedAt: DateTime
-
-  "All of the owner's pets, including archived ones (check archivedAt)."
-  pets: [Pet!]!
-}
-
-input CreateOwnerInput {
-  name: String!
-  email: String!
-  phone: String
-}
-
-input UpdateOwnerInput {
-  name: String
-  email: String
-  phone: String
-}
-
-enum AppointmentStatus {
-  SCHEDULED
-  CHECKED_IN
-  COMPLETED
-  CANCELLED
-}
-
-type Appointment {
-  id: ID!
-  startsAt: DateTime!
-  reason: String!
-  status: AppointmentStatus!
-  pet: Pet!
-  vet: Vet!
-}
-
-input CreateAppointmentInput {
-  petId: ID!
-  vetId: ID!
-  startsAt: DateTime!
-  reason: String!
-}
-
-"Reschedule, or change the reason or vet. The pet can't be changed."
-input UpdateAppointmentInput {
-  startsAt: DateTime
-  reason: String
-  vetId: ID
 }
 
 """

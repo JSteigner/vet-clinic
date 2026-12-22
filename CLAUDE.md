@@ -8,14 +8,14 @@ Postgres 18 on port 5432 by default: a local install (Postgres.app here) or `doc
 ## Commands
 Run these from `backend/`:
 - Test: `mix test` (single test: `mix test test/path_test.exs:42`)
-- Before finishing any task: `mix precommit`, which is `hex.audit` (retired or vulnerable packages) then `mix precommit.code` (compile with warnings as errors, unlock unused deps, format, `credo --strict`, `dialyzer`, then tests with a 90% minimum coverage via `mix coveralls`). `precommit.code` alone skips the audit, for demos or when offline; it isn't a substitute for `precommit` before finishing. Check its exit code (`mix precommit; echo $?`), not just the last lines: a failing test doesn't stop the run.
+- Before finishing any task: `mix precommit`, which is `hex.audit` (retired or vulnerable packages) then `mix precommit.code` (compile with warnings as errors; `xref`, which fails on any compile-time dependency on a module that has dependencies of its own; fail on unused `mix.lock` entries; format; `credo --strict`, which also requires a `@spec` on every public function; `dialyzer`; then tests with a 95% minimum coverage via `mix coveralls`). `precommit.code` alone skips the audit, for demos or when offline; it isn't a substitute for `precommit` before finishing. Check its exit code (`mix precommit; echo $?`), not just the last lines: a failing test doesn't stop the run.
 - Coverage report: `mix coveralls.html` (writes `cover/excoveralls.html`)
 
 ## Architecture
 - Business logic lives in contexts under `lib/vet_clinic/`. Resolvers and controllers in `lib/vet_clinic_web/` stay thin.
 - `VetClinic.Clinic` is the public API. It delegates to the per-schema contexts (`Owners`, `Pets`, `Vets`, `Appointments`). The web layer and scripts call `Clinic`, never a context directly. A function lives in the context of the schema it returns.
 - Never use Ecto (Repo, changesets, queries) in the web layer. Go through `Clinic`; e.g. `Clinic.validation_errors/1` turns a changeset into plain `%{field => [message]}` data.
-- GraphQL types go in `lib/vet_clinic_web/schema/`, resolvers in `lib/vet_clinic_web/resolvers/`. Load associations with Dataloader (`Clinic.datasource/0`), not per-row queries.
+- The GraphQL schema is one module, `VetClinicWeb.Schema` (`lib/vet_clinic_web/schema.ex`), in sections per area; resolvers go in `lib/vet_clinic_web/resolvers/`, one module per area. Don't split the types into modules pulled in with `import_types`: the schema would then depend on them at compile time, and through their resolvers on most of the app, so nearly every backend edit would recompile it (and `mix precommit`'s xref check fails). Load associations with Dataloader (`Clinic.datasource/0`), not per-row queries.
 - Subscriptions are triggered from mutations through Absinthe `trigger`. Don't publish manually from contexts.
 - Archived (soft-deleted) owners and pets are left out by default. A query that can return them takes `includeArchived: Boolean = false` in GraphQL and an `include_archived:` option in the context, built with the `VetClinic.Archivable` helpers.
 - Evolve the GraphQL API additively. Ask before removing or renaming a field, argument or type; deprecate it first (`deprecate: "use X"`) so clients can move off it.
@@ -91,7 +91,6 @@ Credo can't check these, so follow them by hand:
   alias VetClinic.{Appointments, Errors, Owners, Pets, Repo, Vets}
   alias VetClinic.Appointments.Appointment
   ```
-- Exception: never use curly braces with Absinthe's `import_types`. Write one `import_types` per module. With the `{A, B}` form, Elixir doesn't record the type modules as compile-time dependencies of the schema, so changing a type module leaves a stale compiled schema (fields missing at runtime).
 
 ## Frontend (`frontend/`)
 React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4, Apollo Client. Run these from `frontend/`:

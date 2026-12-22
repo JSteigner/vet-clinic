@@ -13,16 +13,21 @@ defmodule VetClinic.Fixtures do
 
   alias VetClinic.Appointments.Appointment
   alias VetClinic.Clinic
+  alias VetClinic.Owners.Owner
+  alias VetClinic.Pets.Pet
   alias VetClinic.Repo
+  alias VetClinic.Vets.Vet
 
   @doc """
   A Faker email made unique with a per-run counter, since emails have a
   unique index and random ones could collide.
   """
+  @spec unique_email() :: String.t()
   def unique_email do
     "#{System.unique_integer([:positive])}.#{Faker.Internet.email()}"
   end
 
+  @spec owner_fixture(Enumerable.t()) :: Owner.t()
   def owner_fixture(attrs \\ %{}) do
     {:ok, owner} =
       attrs
@@ -36,6 +41,7 @@ defmodule VetClinic.Fixtures do
     owner
   end
 
+  @spec vet_fixture(Enumerable.t()) :: Vet.t()
   def vet_fixture(attrs \\ %{}) do
     {:ok, vet} =
       attrs
@@ -45,6 +51,7 @@ defmodule VetClinic.Fixtures do
     vet
   end
 
+  @spec pet_fixture(Enumerable.t()) :: Pet.t()
   def pet_fixture(attrs \\ %{}) do
     {:ok, pet} =
       attrs
@@ -60,6 +67,7 @@ defmodule VetClinic.Fixtures do
   Books an appointment through `Clinic.create_appointment/1`, so it starts
   as `:scheduled` and must be in the future (tomorrow by default).
   """
+  @spec appointment_fixture(Enumerable.t()) :: Appointment.t()
   def appointment_fixture(attrs \\ %{}) do
     {:ok, appointment} =
       attrs
@@ -73,6 +81,7 @@ defmodule VetClinic.Fixtures do
   Inserts an appointment directly, bypassing booking validation, so tests
   can create history: past times and any status (`:completed` by default).
   """
+  @spec past_appointment_fixture(Enumerable.t()) :: Appointment.t()
   def past_appointment_fixture(attrs \\ %{}) do
     attrs = appointment_attrs(attrs, from_now(-1, :day))
 
@@ -86,6 +95,7 @@ defmodule VetClinic.Fixtures do
   end
 
   @doc "A UTC time `amount` units from now (negative for the past), truncated to the second."
+  @spec from_now(integer(), :day | :hour | :minute | System.time_unit()) :: DateTime.t()
   def from_now(amount, unit) do
     DateTime.utc_now()
     |> DateTime.add(amount, unit)
