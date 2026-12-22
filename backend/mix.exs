@@ -95,6 +95,16 @@ defmodule VetClinic.MixProject do
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      # Builds the React app into priv/static and starts Phoenix, which then
+      # serves the app and the API on http://localhost:4000, as in production
+      # (no hot reload). The copied files are git-ignored; the Docker image
+      # builds its own.
+      "phx.server.built": ["frontend.build", "phx.server"],
+      "frontend.build": [
+        "cmd --cd ../frontend npm run build",
+        "cmd rm -rf priv/static/index.html priv/static/favicon.svg priv/static/assets",
+        "cmd cp -R ../frontend/dist/. priv/static"
+      ],
       precommit: [
         # Fails on retired Hex packages and ones with security advisories.
         # Run through cmd: hex.audit lives in the Hex archive, which an alias

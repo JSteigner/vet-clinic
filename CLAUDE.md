@@ -10,6 +10,7 @@ Run these from `backend/`:
 - Test: `mix test` (single test: `mix test test/path_test.exs:42`)
 - Before finishing any task: `mix precommit`, which is `hex.audit` (retired or vulnerable packages) then `mix precommit.code` (compile with warnings as errors; `xref`, which fails on any compile-time dependency on a module that has dependencies of its own; fail on unused `mix.lock` entries; format; `credo --strict`, which also requires a `@spec` on every public function; `dialyzer`; then tests with a 95% minimum coverage via `mix coveralls`). `precommit.code` alone skips the audit, for demos or when offline; it isn't a substitute for `precommit` before finishing. Check its exit code (`mix precommit; echo $?`), not just the last lines: a failing test doesn't stop the run.
 - Coverage report: `mix coveralls.html` (writes `cover/excoveralls.html`)
+- Serve the built frontend from Phoenix alone, as in production: `mix phx.server.built` (builds the React app into `priv/static`, then starts Phoenix on http://localhost:4000; no hot reload, so restart it after frontend changes)
 
 ## Architecture
 - Business logic lives in contexts under `lib/vet_clinic/`. Resolvers and controllers in `lib/vet_clinic_web/` stay thin.
@@ -25,6 +26,8 @@ A change to the GraphQL API isn't done until the frontend matches it:
 1. Change the API and pass `mix precommit` in `backend/`.
 2. In `frontend/`, run `npm run schema` (re-exports `schema.graphql`), then `npm run codegen`.
 3. Update the frontend for the new types and pass `npm run check`.
+
+A new frontend page (a route in `frontend/src/App.tsx`) needs a matching GET route to `SpaController` in `backend/lib/vet_clinic_web/router.ex`, and a case in `spa_controller_test.exs`. In production Phoenix serves the built app, so without it a refresh or shared link to that page is a 404. The Vite dev server serves every path, so this only shows up in the built app (`mix phx.server.built`).
 
 ## Tests
 - Test files mirror `lib/` (e.g. `test/vet_clinic/pets/pets_test.exs`) and use `VetClinic.DataCase`.
