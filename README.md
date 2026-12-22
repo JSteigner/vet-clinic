@@ -4,6 +4,8 @@ A small veterinary clinic app for managing **owners**, their **pets**, the clini
 
 Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React + Apollo Client** on the front end. The app is deliberately small; the goal is a polished, well-tested example rather than a sprawling one.
 
+**Live demo: https://vetclinic.fly.dev** (demo data; the first visit after a quiet spell takes a few seconds while the server starts).
+
 ![The daily schedule: six visits in the clinic's time zone, each with its status and next actions](docs/screenshots/schedule.png)
 
 ## Features
@@ -21,12 +23,13 @@ Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React +
 
 | Layer | Tech |
 |---|---|
-| API | Elixir 1.20, OTP 29, Phoenix 1.8 (API only) |
-| GraphQL | Absinthe 1.12, Absinthe.Phoenix (subscriptions over Phoenix Channels), Dataloader |
+| API | Elixir 1.20, OTP 29, Phoenix 1.8 (the GraphQL API, and the built React app in production) |
+| GraphQL | Absinthe 1.14, Absinthe.Phoenix (subscriptions over Phoenix Channels), Dataloader |
 | Database | PostgreSQL 18 via Ecto |
 | Frontend | React 19, TypeScript 7 (strict), Vite 8, Apollo Client 4, React Router 7, Tailwind CSS 4, GraphQL Codegen |
 | Back-end quality | ExUnit with Faker, ExCoveralls (95% minimum), Credo (strict, `@spec` on every public function), Dialyzer, `mix format`, compile with warnings as errors, `mix xref` (no compile-time dependency chains), `mix hex.audit` |
 | Front-end quality | Vitest + Testing Library (90% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
+| Hosting | Fly.io (Docker image of the Phoenix release, Fly Managed Postgres), deployed by GitHub Actions |
 
 ## Status
 
@@ -43,7 +46,7 @@ Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React +
 - [x] React + Apollo frontend: live schedule, booking, appointment, owner, pet and vet pages
 - [x] Component tests (Vitest) and end-to-end tests (Playwright)
 - [x] Search, with archived owners and pets and restoring them
-- [ ] Deployment
+- [x] Deployment to Fly.io, deployed by GitHub Actions after CI passes on `main`
 
 ## GraphQL API
 
@@ -209,6 +212,37 @@ npm run e2e           # Playwright against its own Phoenix (test env) and Vite s
 The end-to-end tests run against the test database, never the dev one. Each test runs inside its own database transaction ([Phoenix.Ecto.SQL.Sandbox](https://hexdocs.pm/phoenix_ecto/Phoenix.Ecto.SQL.Sandbox.html)) that's rolled back when it finishes, so they leave no data behind and can run in parallel, even while the dev servers are up.
 
 After changing the GraphQL API, run `npm run schema` then `npm run codegen` in `frontend/` to update the types.
+
+## Deployment
+
+The app runs on [Fly.io](https://fly.io) as one Phoenix release that serves both the API and the built React app.
+
+- **Image.** The [`Dockerfile`](Dockerfile) builds the frontend with Node, builds the Elixir release with the frontend copied into `priv/static`, and copies only the release into a slim Debian image.
+- **Machine.** One `shared-cpu-1x` machine in `iad` ([`fly.toml`](fly.toml)). It stops when idle and starts on the next request, so the first visit after a quiet spell is a few seconds slower.
+- **Database.** Fly Managed Postgres, with the app's own database and user. Its connection string is the `DATABASE_URL` secret.
+- **Migrations.** Every deploy runs `bin/migrate` before starting the new version, and retries while a paused database wakes up.
+- **Automatic deploys.** [`fly-deploy.yml`](.github/workflows/fly-deploy.yml) runs `flyctl deploy` after the CI workflow passes on a push to `main`, using a deploy token for this app only (the `FLY_API_TOKEN` repository secret).
+
+| Secret or env var | Where it's set | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `fly mpg attach` | Postgres connection string |
+| `SECRET_KEY_BASE` | `fly secrets set` | Signs cookies and tokens |
+| `PHX_HOST`, `PORT`, `POOL_SIZE`, `ECTO_IPV6`, `CLINIC_TIME_ZONE` | `[env]` in `fly.toml` | Public host, port, database pool size, Fly's IPv6 network, the clinic's zone |
+
+Setting up a new app, once:
+
+```bash
+fly apps create <app>
+fly mpg databases create <cluster-id> --name <db>
+fly mpg users create <cluster-id> --username <user> --role schema_admin
+fly mpg attach <cluster-id> -a <app> --database <db> --username <user>
+cd backend && fly secrets set SECRET_KEY_BASE="$(mix phx.gen.secret)" -a <app> --stage && cd ..
+fly deploy --ha=false
+fly ssh console -a <app> -C '/app/bin/vet_clinic eval "IO.inspect(VetClinic.Release.seed_demo())"'
+fly tokens create deploy -a <app> -x 8760h | gh secret set FLY_API_TOKEN
+```
+
+The demo seed only runs on an empty database; with data already there it returns `{:error, :not_empty}` and changes nothing. Update `app` and `PHX_HOST` in `fly.toml` to match `<app>`.
 
 ## Project structure
 
