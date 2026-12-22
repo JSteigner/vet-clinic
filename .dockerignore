@@ -1,0 +1,36 @@
+# Paths left out of the Docker build context (the repo root). The image
+# builds its own deps, node_modules, frontend build and release, so local
+# copies of those would only slow the build down or, worse, end up in it.
+
+.dockerignore
+.git
+.github/
+.claude/
+docs/
+.env
+**/erl_crash.dump
+
+# Backend: Mix artifacts, local check output and the tests (the image doesn't
+# run them)
+backend/_build/
+backend/deps/
+backend/cover/
+backend/doc/
+backend/test/
+*.ez
+# Dialyzer's PLTs live in priv/ but are only for local checks; without this
+# `COPY backend/priv priv` would put them in the image.
+backend/priv/plts/
+# A local frontend build copied in by `mix phx.server.built`. The image copies
+# its own, from the frontend stage.
+backend/priv/static/index.html
+backend/priv/static/favicon.svg
+backend/priv/static/assets/
+
+# Frontend: installed and built inside the image. src/ and e2e/ stay in:
+# `npm run build` type-checks the tests and e2e specs too.
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
