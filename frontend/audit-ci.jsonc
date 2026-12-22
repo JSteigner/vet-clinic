@@ -3,13 +3,5 @@
 {
   "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
   "report-type": "summary",
-  "allowlist": [
-    {
-      "GHSA-fc5q-39xc-vjpf": {
-        "active": true,
-        "expiry": "2026-12-17",
-        "notes": "ReDoS in picomatch <=4.0.7, with no fixed release yet. Dev tools only (vite, vitest, tinyglobby, graphql-codegen), matching patterns from our own config, never user input.",
-      },
-    },
-  ],
+  "allowlist": [],
 }
