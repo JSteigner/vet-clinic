@@ -4,7 +4,7 @@ A small veterinary clinic app for managing **owners**, their **pets**, the clini
 
 Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React + Apollo Client** on the front end. The app is deliberately small; the goal is a polished, well-tested example rather than a sprawling one.
 
-**Live demo: https://vetclinic.fly.dev** (demo data; the first visit after a quiet spell takes a few seconds while the server starts).
+**Live demo: https://vetclinic.fly.dev** (demo data, reset every day, so feel free to change things; the first visit after a quiet spell takes a few seconds while the server starts).
 
 ![The daily schedule: six visits in the clinic's time zone, each with its status and next actions](docs/screenshots/schedule.png)
 
@@ -221,13 +221,14 @@ The app runs on [Fly.io](https://fly.io) as one Phoenix release that serves both
 - **Machine.** One `shared-cpu-1x` machine in `iad` ([`fly.toml`](fly.toml)). It stops when idle and starts on the next request, so the first visit after a quiet spell is a few seconds slower.
 - **Database.** Fly Managed Postgres, with the app's own database and user. Its connection string is the `DATABASE_URL` secret.
 - **Migrations.** Every deploy runs `bin/migrate` before starting the new version, and retries while a paused database wakes up.
+- **Demo data.** With `DEMO_MODE` on, the app erases the clinic's data and loads the demo data again once a day: when it starts, or at midnight in the clinic's time zone if it's running. That keeps the schedule full and clears whatever visitors changed. **Remove `DEMO_MODE` from `fly.toml` before using the app with real data.**
 - **Automatic deploys.** [`fly-deploy.yml`](.github/workflows/fly-deploy.yml) runs `flyctl deploy` after the CI workflow passes on a push to `main`, using a deploy token for this app only (the `FLY_API_TOKEN` repository secret).
 
 | Secret or env var | Where it's set | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `fly mpg attach` | Postgres connection string |
 | `SECRET_KEY_BASE` | `fly secrets set` | Signs cookies and tokens |
-| `PHX_HOST`, `PORT`, `POOL_SIZE`, `ECTO_IPV6`, `CLINIC_TIME_ZONE` | `[env]` in `fly.toml` | Public host, port, database pool size, Fly's IPv6 network, the clinic's zone |
+| `PHX_HOST`, `PORT`, `POOL_SIZE`, `ECTO_IPV6`, `CLINIC_TIME_ZONE`, `DEMO_MODE` | `[env]` in `fly.toml` | Public host, port, database pool size, Fly's IPv6 network, the clinic's zone, the daily demo reset |
 
 Setting up a new app, once:
 
@@ -242,7 +243,7 @@ fly ssh console -a <app> -C '/app/bin/vet_clinic eval "IO.inspect(VetClinic.Rele
 fly tokens create deploy -a <app> -x 8760h | gh secret set FLY_API_TOKEN
 ```
 
-The demo seed only runs on an empty database; with data already there it returns `{:error, :not_empty}` and changes nothing. Update `app` and `PHX_HOST` in `fly.toml` to match `<app>`.
+The demo seed command is only needed without `DEMO_MODE`, which loads the data by itself. It only runs on an empty database; with data already there it returns `{:error, :not_empty}` and changes nothing. Update `app` and `PHX_HOST` in `fly.toml` to match `<app>`.
 
 ## Project structure
 

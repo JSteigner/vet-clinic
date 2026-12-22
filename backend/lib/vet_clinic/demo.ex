@@ -4,6 +4,7 @@ defmodule VetClinic.Demo do
   visits around today in the clinic's time zone, from completed ones weeks
   ago to scheduled ones a few days ahead. `priv/repo/seeds.exs` loads it in
   dev, and `VetClinic.Release.seed_demo/0` on a fresh production database.
+  In demo mode, `VetClinic.Demo.Refresher` calls `refresh/0` every day.
   """
 
   alias Ecto.Changeset
@@ -70,6 +71,10 @@ defmodule VetClinic.Demo do
     {"Biscuit", "Dr. Daniel Kim", 2, ~T[09:00:00], "Ear infection recheck", :scheduled}
   ]
 
+  # Any fixed number: it names the lock that keeps two servers from
+  # refreshing at once.
+  @refresh_lock 7_306_001
+
   @doc """
   Inserts the demo data in one transaction, with visit times relative to
   today in the clinic's time zone. It adds to whatever is there, so check
@@ -100,10 +105,49 @@ defmodule VetClinic.Demo do
     end)
   end
 
+  @doc """
+  **Erases all clinic data** and loads the demo data again, unless it was
+  already loaded today (in the clinic's time zone). It's for a public demo,
+  where it keeps the schedule full and clears what visitors changed. Record
+  IDs start over, so links to demo records keep working.
+
+  It's one transaction: visitors see the old data or the new, and a failure
+  changes nothing.
+  """
+  @spec refresh() :: {:ok, :refreshed | :current}
+  def refresh do
+    Repo.transact(fn ->
+      _ = Repo.query!("SELECT pg_advisory_xact_lock($1)", [@refresh_lock])
+
+      if loaded_today?() do
+        {:ok, :current}
+      else
+        _ = Repo.query!("TRUNCATE appointments, pets, owners, vets RESTART IDENTITY")
+        {:ok, _counts} = seed()
+        {:ok, :refreshed}
+      end
+    end)
+  end
+
   @doc "Whether the clinic has no owners and no vets yet."
   @spec empty?() :: boolean()
   def empty? do
     not Repo.exists?(Owner) and not Repo.exists?(Vet)
+  end
+
+  # The oldest owner dates the data: visitors can only add newer ones, and
+  # deleting an owner archives it, so the row stays.
+  defp loaded_today? do
+    case Repo.aggregate(Owner, :min, :inserted_at) do
+      nil -> false
+      loaded_at -> clinic_date(loaded_at) == Clinic.today()
+    end
+  end
+
+  defp clinic_date(datetime) do
+    datetime
+    |> DateTime.shift_zone!(Clinic.clinic_time_zone())
+    |> DateTime.to_date()
   end
 
   defp insert_named(attrs_list, create) do

@@ -51,6 +51,11 @@ if config_env() == :prod do
     # pool_count: 4,
     socket_options: maybe_ipv6
 
+  # For a public demo only: erases the clinic's data every day and loads the
+  # demo data again (VetClinic.Demo.Refresher). Never turn it on for a clinic
+  # with real data.
+  config :vet_clinic, :demo_mode, System.get_env("DEMO_MODE") in ~w(true 1)
+
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you
   # want to use a different value for prod and you most likely don't want
