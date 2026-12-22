@@ -106,7 +106,11 @@ defmodule VetClinic.MixProject do
       # demos or offline. Not a substitute for precommit before finishing.
       "precommit.code": [
         "compile --warnings-as-errors",
-        "deps.unlock --unused",
+        # No compile-time dependency on a module that has dependencies of its
+        # own, so one edit can't recompile a chain of files (cycles included).
+        "xref graph --label compile-connected --fail-above 0",
+        # Fails on unused entries in mix.lock instead of quietly removing them.
+        "deps.unlock --check-unused",
         "format",
         "credo --strict",
         "dialyzer",

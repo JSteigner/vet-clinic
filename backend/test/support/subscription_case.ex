@@ -6,15 +6,14 @@ defmodule VetClinicWeb.SubscriptionCase do
 
   Subscription results are resolved outside the test process, so these
   tests can't run async (the sandbox has to be shared).
+
+  The setup lives in `using`, so it's compiled into each test module:
+  Phoenix's `connect/2` reads `@endpoint` at compile time, and here that
+  would make this module depend on the endpoint, and through it the whole
+  app, at compile time (which `mix precommit`'s xref check fails on).
   """
 
   use ExUnit.CaseTemplate
-
-  import Phoenix.ChannelTest
-
-  alias Absinthe.Phoenix.SubscriptionTest
-
-  @endpoint VetClinicWeb.Endpoint
 
   using do
     quote do
@@ -24,15 +23,15 @@ defmodule VetClinicWeb.SubscriptionCase do
       import VetClinic.Fixtures
 
       @endpoint VetClinicWeb.Endpoint
+
+      setup tags do
+        VetClinic.DataCase.setup_sandbox(tags)
+
+        {:ok, socket} = connect(VetClinicWeb.UserSocket, %{})
+        {:ok, socket} = Absinthe.Phoenix.SubscriptionTest.join_absinthe(socket)
+
+        {:ok, socket: socket}
+      end
     end
-  end
-
-  setup tags do
-    VetClinic.DataCase.setup_sandbox(tags)
-
-    {:ok, socket} = connect(VetClinicWeb.UserSocket, %{})
-    {:ok, socket} = SubscriptionTest.join_absinthe(socket)
-
-    {:ok, socket: socket}
   end
 end

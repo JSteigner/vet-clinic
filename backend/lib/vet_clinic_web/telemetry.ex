@@ -7,6 +7,8 @@ defmodule VetClinicWeb.Telemetry do
 
   import Telemetry.Metrics
 
+  @doc "Starts the telemetry supervisor."
+  @spec start_link(term()) :: Supervisor.on_start()
   def start_link(arg) do
     Supervisor.start_link(__MODULE__, arg, name: __MODULE__)
   end
@@ -24,6 +26,8 @@ defmodule VetClinicWeb.Telemetry do
     Supervisor.init(children, strategy: :one_for_one)
   end
 
+  @doc "The metrics the app reports."
+  @spec metrics() :: [Telemetry.Metrics.t()]
   def metrics do
     [
       # Phoenix Metrics
