@@ -47,6 +47,44 @@ Follow the [Elixir Style Guide](https://github.com/christopheradams/elixir_style
 
 Credo can't check these, so follow them by hand:
 
+- No nested `case` (or `case` inside `with`/`if`). Move the inner one into a private function named for what it decides, e.g. `restore_if_owner_active/1`.
+- When a value passes through two or more nested calls, write a pipe chain that starts from the value instead, and keep adding steps to the chain rather than wrapping its result:
+  ```elixir
+  # not this
+  {:ok, owner} = Clinic.delete_owner(Clinic.get_owner(pet.owner_id))
+  Repo.insert!(Pet.changeset(%Pet{}, Map.put(attrs, :owner_id, owner.id)))
+
+  # this
+  {:ok, owner} =
+    pet.owner_id
+    |> Clinic.get_owner()
+    |> Clinic.delete_owner()
+
+  attrs
+  |> Map.put(:owner_id, owner.id)
+  |> then(&Pet.changeset(%Pet{}, &1))
+  |> Repo.insert!()
+  ```
+  The rule covers a value flowing through each call's first argument (`f(g(x))`, `f(g(x), y)`). These stay as they are:
+  - An inner call in another argument position: `|> Appointments.cancel_open_appointments(Pets.owner_pet_ids_query(owner.id))`.
+  - A builder called on literals, typically in tests: `appointment_fixture(%{starts_at: from_now(7, :day)})`.
+  - A call wrapped around a call with no value argument, since its pipe would start with a function call: `DateTime.truncate(DateTime.utc_now(), :second)`.
+
+  Inside an existing chain, use `then/2` for a step that takes the value in another position (the `Pet.changeset/2` step above). If a later step needs the value again, bind it to a variable, or end the chain with a small helper that returns it.
+
+  The builder exception doesn't cover `errors_on/1`: in tests, build the errors with a pipe bound to a variable, then assert on it, so no pipe hangs off the `assert`:
+  ```elixir
+  # not this
+  assert %{reason: ["can't be blank"]} = errors_on(Appointment.create_changeset(%Appointment{}, %{}))
+
+  # this
+  errors =
+    %Appointment{}
+    |> Appointment.create_changeset(%{})
+    |> errors_on()
+
+  assert %{reason: ["can't be blank"]} = errors
+  ```
 - Private functions (`defp`) go at the bottom of the module, after every public function, in tests too (after the last `test`/`describe`).
 - After the directives come module attributes, `defstruct`, then `@type`. Put a blank line between each group, including after the `@moduledoc`:
   ```elixir
@@ -83,8 +121,7 @@ Credo can't check these, so follow them by hand:
   ```
 - Put external aliases (Ecto, Faker, ...) first and `VetClinic` aliases second, with a blank line between the two groups:
   ```elixir
-  alias Ecto.Changeset
-  alias Ecto.Multi
+  alias Ecto.{Changeset, Multi}
 
   alias VetClinic.Appointments.Appointment
   alias VetClinic.Repo
