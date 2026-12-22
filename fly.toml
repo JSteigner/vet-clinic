@@ -27,6 +27,9 @@ swap_size_mb = 512
   POOL_SIZE = '5'
   PORT = '8080'
   CLINIC_TIME_ZONE = 'America/Chicago'
+  # Erases the clinic's data every day and loads the demo data again. Remove
+  # it before putting real data in the app.
+  DEMO_MODE = 'true'
 
 [http_service]
   internal_port = 8080
