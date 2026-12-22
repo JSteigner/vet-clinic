@@ -172,6 +172,13 @@ Open http://localhost:5173 for the app. To see live updates, open the schedule i
 
 The seed data puts a busy day of visits on the day you run `mix setup`.
 
+To run it the way production does, with Phoenix alone serving the app, use one command instead of the two servers above. It builds the frontend into `backend/priv/static` and starts Phoenix; open http://localhost:4000. There's no hot reload this way: restart it after frontend changes.
+
+```bash
+cd backend
+mix phx.server.built
+```
+
 ### Configuration
 
 | Env var | Default | Purpose |

@@ -7,7 +7,15 @@
 .env
 .env.*
 !.env.example
+# Committed: the dev server's API URL, no secrets.
+!frontend/.env.development
 
 # Frontend (backend has its own .gitignore)
 node_modules/
 frontend/dist/
+
+# The frontend build, copied into Phoenix's static files by the Docker image
+# and by `mix frontend.build`.
+backend/priv/static/index.html
+backend/priv/static/favicon.svg
+backend/priv/static/assets/

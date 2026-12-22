@@ -21,7 +21,7 @@ test("sends queries over HTTP to the API's /api/graphql endpoint", async () => {
 
   expect(data?.clinicTimeZone).toBe('America/Chicago');
   expect(fetchMock).toHaveBeenCalledWith(
-    'http://localhost:4000/api/graphql',
+    `${window.location.origin}/api/graphql`,
     expect.objectContaining({ method: 'POST' }),
   );
 });
