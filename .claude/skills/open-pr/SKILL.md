@@ -7,8 +7,6 @@ description: Open a GitHub pull request for the current branch of this project. 
 
 A PR here is the unit of review and CI: GitHub Actions runs `mix precommit` and `npm run check` on it, and the user reads it and merges it themselves. So it should contain only committed, checked work, and say clearly what it does and what it leaves out.
 
-(Adapted from let_it_bid's skill of the same name, for this repo's two folders, `backend/` and `frontend/`.)
-
 The user's standing choices for this project:
 - **Asking for a PR is asking to push** the branch's commits. Push them without a separate question. Never commit anything as part of this skill, and never force-push without asking.
 - **Ready for review**, not draft.
