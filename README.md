@@ -140,7 +140,7 @@ A few decisions worth calling out:
 
 ### Prerequisites
 
-- Elixir 1.20 / OTP 29 and Node 22 (versions pinned in `.tool-versions` for asdf)
+- Elixir 1.20 / OTP 29 and Node 26 (versions pinned in `.tool-versions` for asdf)
 - PostgreSQL 18 on port 5432, with a `postgres` / `postgres` superuser. Use either:
   - **A local install**, such as [Postgres.app](https://postgresapp.com) or `brew install postgresql@18`, or
   - **Docker**: `docker compose up -d` starts one for you.
