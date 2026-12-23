@@ -264,7 +264,8 @@ describe('PetPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't restore the pet: owner is archived; restore the owner first",
     );
-    expect(screen.getByText('Archived on November 14, 2026')).toBeInTheDocument();
+    // The date appears once the clinic's time zone has loaded.
+    expect(await screen.findByText('Archived on November 14, 2026')).toBeInTheDocument();
   });
 
   test('shows not found for an unknown pet', async () => {
