@@ -9,8 +9,10 @@ defmodule VetClinic.Demo.Refresher do
   the `:demo_mode` config is on (`DEMO_MODE=true` in production).
 
   The check runs after `init/1`, so a database that's still waking up
-  doesn't hold up the app. A database error is logged and tried again
-  rather than raised: stale demo data shouldn't take the site down.
+  doesn't hold up the app. API requests wait for it with
+  `await_first_check/1`, so the day's first visitor doesn't see yesterday's
+  data. A database error is logged and tried again rather than raised: stale
+  demo data shouldn't take the site down.
 
   Options: `:refresh` (the function to call) and `:retry_ms` (the pause
   after a failure, default 5 seconds).
@@ -25,9 +27,27 @@ defmodule VetClinic.Demo.Refresher do
   @check_interval_ms to_timeout(minute: 1)
   @retry_ms to_timeout(second: 5)
 
+  # Fly pauses an idle database, and it takes 10-15 s to wake.
+  @await_ms to_timeout(second: 20)
+
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts) do
-    GenServer.start_link(__MODULE__, opts)
+    GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  end
+
+  @doc """
+  Waits until the check at startup has finished, for up to `timeout_ms`
+  (default 20 seconds). Returns `:ok` either way, and at once when demo mode
+  is off: old data is better than an error.
+  """
+  @spec await_first_check(timeout()) :: :ok
+  def await_first_check(timeout_ms \\ @await_ms) do
+    if GenServer.whereis(__MODULE__),
+      do: GenServer.call(__MODULE__, :await_first_check, timeout_ms),
+      else: :ok
+  catch
+    :exit, _reason ->
+      Logger.warning("Not waiting any longer for the demo data")
   end
 
   @impl true
@@ -43,6 +63,10 @@ defmodule VetClinic.Demo.Refresher do
 
   @impl true
   def handle_continue(:check, state), do: {:noreply, check(state)}
+
+  # handle_continue runs before any call, so the first check is done by now.
+  @impl true
+  def handle_call(:await_first_check, _from, state), do: {:reply, :ok, state}
 
   @impl true
   def handle_info(:check, state), do: {:noreply, check(state)}

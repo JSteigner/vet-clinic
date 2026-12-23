@@ -1,1 +1,22 @@
 @import 'tailwindcss';
+
+/* The hamster on the slow-loading message (components/HamsterWheel.tsx). */
+@theme {
+  --animate-scurry: scurry 0.16s ease-in-out infinite alternate;
+  --animate-bob: bob 0.16s ease-in-out infinite alternate;
+
+  @keyframes scurry {
+    from {
+      transform: rotate(-38deg);
+    }
+    to {
+      transform: rotate(38deg);
+    }
+  }
+
+  @keyframes bob {
+    to {
+      transform: translateY(-2px);
+    }
+  }
+}

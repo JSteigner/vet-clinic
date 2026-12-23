@@ -2,6 +2,7 @@ import { useMutation, useQuery, useSubscription } from '@apollo/client/react';
 import { useSearchParams } from 'react-router';
 
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import type { AppointmentStatus } from '../../gql/graphql';
 import { formatDate, shiftDate, todayInZone, useClinicTimeZone } from '../../lib/time';
 import AppointmentRow from './AppointmentRow';
@@ -95,7 +96,7 @@ const SchedulePage = () => {
       {error ? (
         <ErrorMessage error={error} prefix="Couldn't load the schedule" />
       ) : !data || !timeZone ? (
-        <p className="text-slate-500">Loading…</p>
+        <Loading />
       ) : data.appointments.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 py-12 text-center text-slate-500">
           No appointments on this day.

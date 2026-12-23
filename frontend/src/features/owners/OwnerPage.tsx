@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import ArchivedBanner from '../../components/ArchivedBanner';
 import ConfirmButton from '../../components/ConfirmButton';
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import NotFound from '../../components/NotFound';
 import { SECONDARY_BUTTON } from '../../components/styles';
 import type { OwnerQuery, OwnersQuery } from '../../gql/graphql';
@@ -85,7 +86,7 @@ const OwnerPage = () => {
     );
   }
 
-  if (!data?.owner) return <p className="text-slate-500">Loading…</p>;
+  if (!data?.owner) return <Loading />;
 
   const { owner } = data;
   // filter returns new arrays, so sorting them leaves the cached list alone.

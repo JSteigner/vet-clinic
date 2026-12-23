@@ -8,10 +8,12 @@ defmodule VetClinicWeb.Router do
 
   use VetClinicWeb, :router
 
+  alias VetClinicWeb.Plugs.AwaitDemoData
   alias VetClinicWeb.Schema
 
   pipeline :api do
     plug :accepts, ["json"]
+    plug AwaitDemoData
   end
 
   scope "/api" do

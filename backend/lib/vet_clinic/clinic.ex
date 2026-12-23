@@ -10,6 +10,7 @@ defmodule VetClinic.Clinic do
 
   alias VetClinic.{Appointments, Errors, Owners, Pets, Repo, Vets}
   alias VetClinic.Appointments.Appointment
+  alias VetClinic.Demo.Refresher
   alias VetClinic.Owners.Owner
   alias VetClinic.Pets.Pet
   alias VetClinic.Vets.Vet
@@ -21,6 +22,15 @@ defmodule VetClinic.Clinic do
   def datasource do
     EctoSource.new(Repo)
   end
+
+  ## Demo
+
+  @doc """
+  Waits for a public demo's daily data reset to finish, within a limit. See
+  `VetClinic.Demo.Refresher`.
+  """
+  @spec await_demo_data() :: :ok
+  defdelegate await_demo_data(), to: Refresher, as: :await_first_check
 
   ## Errors
 
