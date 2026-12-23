@@ -29,7 +29,10 @@ defmodule VetClinicWeb.Schema.Middleware.ChangesetErrors do
   # Uses the schema's adapter so field names match the API (starts_at -> startsAt).
   defp format(messages, adapter) do
     Enum.flat_map(messages, fn {field, field_messages} ->
-      external_field = adapter.to_external_name(Atom.to_string(field), :field)
+      external_field =
+        field
+        |> Atom.to_string()
+        |> adapter.to_external_name(:field)
 
       Enum.map(
         field_messages,

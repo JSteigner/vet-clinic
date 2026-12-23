@@ -11,10 +11,11 @@ defmodule VetClinic.ReleaseTest do
   describe "with_db_retries/2" do
     test "retries a connection error until the call succeeds" do
       calls = :counters.new(1, [])
+      fun = failing(calls, 2)
 
       log =
         capture_log(fn ->
-          assert Release.with_db_retries(failing(calls, 2), delay_ms: 0) == :ok
+          assert Release.with_db_retries(fun, delay_ms: 0) == :ok
         end)
 
       assert :counters.get(calls, 1) == 3
@@ -35,10 +36,11 @@ defmodule VetClinic.ReleaseTest do
 
     test "gives up after the attempts run out, raising the last connection error" do
       calls = :counters.new(1, [])
+      fun = failing(calls, 5)
 
       capture_log(fn ->
         assert_raise ConnectionError, "down", fn ->
-          Release.with_db_retries(failing(calls, 5), attempts: 3, delay_ms: 0)
+          Release.with_db_retries(fun, attempts: 3, delay_ms: 0)
         end
       end)
 

@@ -131,7 +131,11 @@ defmodule VetClinicWeb.Schema.PetTypesTest do
 
     test "is refused while the owner is archived", %{conn: conn} do
       pet = pet_fixture()
-      {:ok, _owner} = Clinic.delete_owner(Clinic.get_owner(pet.owner_id))
+
+      {:ok, _owner} =
+        pet.owner_id
+        |> Clinic.get_owner()
+        |> Clinic.delete_owner()
 
       assert %{"errors" => [error]} = graphql(conn, @mutation, %{id: pet.id})
       assert error["message"] == "owner is archived; restore the owner first"

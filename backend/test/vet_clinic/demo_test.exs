@@ -12,7 +12,8 @@ defmodule VetClinic.DemoTest do
       assert length(Clinic.list_vets()) == 3
 
       for owner <- Clinic.list_owners() do
-        assert length(Clinic.list_owner_pets(owner.id)) == 2
+        pets = Clinic.list_owner_pets(owner.id)
+        assert length(pets) == 2
       end
     end
 
@@ -23,11 +24,17 @@ defmodule VetClinic.DemoTest do
       days =
         Appointment
         |> Repo.all()
-        |> Enum.map(&Date.diff(clinic_date(&1.starts_at), today))
+        |> Enum.map(fn appointment ->
+          appointment.starts_at
+          |> clinic_date()
+          |> Date.diff(today)
+        end)
+
+      todays_schedule = Clinic.list_daily_clinic_appointments(today)
 
       assert Enum.min(days) < 0
       assert Enum.max(days) > 0
-      assert length(Clinic.list_daily_clinic_appointments(today)) == Enum.count(days, &(&1 == 0))
+      assert length(todays_schedule) == Enum.count(days, &(&1 == 0))
     end
 
     test "gives visits every status, with history and upcoming ones" do

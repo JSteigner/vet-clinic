@@ -159,7 +159,11 @@ defmodule VetClinic.Appointments do
   defp on_date(query, %Date{} = date) do
     time_zone = clinic_time_zone()
     from = start_of_day_utc(date, time_zone)
-    to = start_of_day_utc(Date.add(date, 1), time_zone)
+
+    to =
+      date
+      |> Date.add(1)
+      |> start_of_day_utc(time_zone)
 
     where(query, [a], a.starts_at >= ^from and a.starts_at < ^to)
   end

@@ -5,46 +5,66 @@ defmodule VetClinic.AppointmentsTest do
 
   # A future date, so appointments on it can be booked through the API.
   setup do
-    %{day: Date.add(Appointments.today(), 3)}
+    day = Date.add(Appointments.today(), 3)
+    %{day: day, next_day: Date.add(day, 1)}
   end
 
   describe "list_daily_clinic_appointments/1" do
-    test "returns every vet's appointments that day, ordered by time", %{day: day} do
+    test "returns every vet's appointments that day, ordered by time", context do
+      %{day: day, next_day: next_day} = context
       afternoon = appointment_fixture(%{starts_at: local(day, ~T[14:00:00])})
       morning = appointment_fixture(%{starts_at: local(day, ~T[09:00:00])})
-      _next_day = appointment_fixture(%{starts_at: local(Date.add(day, 1), ~T[09:00:00])})
+      _next_days = appointment_fixture(%{starts_at: local(next_day, ~T[09:00:00])})
 
-      assert ids(Appointments.list_daily_clinic_appointments(day)) == [morning.id, afternoon.id]
+      found =
+        day
+        |> Appointments.list_daily_clinic_appointments()
+        |> ids()
+
+      assert found == [morning.id, afternoon.id]
     end
 
-    test "uses the clinic's time zone for day boundaries", %{day: day} do
+    test "uses the clinic's time zone for day boundaries", %{day: day, next_day: next_day} do
       # 11:30 PM local time is already the next day in UTC.
       late_evening = appointment_fixture(%{starts_at: local(day, ~T[23:30:00])})
 
-      assert ids(Appointments.list_daily_clinic_appointments(day)) == [late_evening.id]
-      assert Appointments.list_daily_clinic_appointments(Date.add(day, 1)) == []
+      found =
+        day
+        |> Appointments.list_daily_clinic_appointments()
+        |> ids()
+
+      assert found == [late_evening.id]
+      assert Appointments.list_daily_clinic_appointments(next_day) == []
     end
   end
 
   describe "list_vet_appointments/2" do
-    test "returns all of the vet's appointments, ordered by time", %{day: day} do
+    test "returns all of the vet's appointments, ordered by time", %{day: day, next_day: next_day} do
       vet = vet_fixture()
 
-      later =
-        appointment_fixture(%{vet_id: vet.id, starts_at: local(Date.add(day, 1), ~T[10:00:00])})
-
+      later = appointment_fixture(%{vet_id: vet.id, starts_at: local(next_day, ~T[10:00:00])})
       sooner = appointment_fixture(%{vet_id: vet.id, starts_at: local(day, ~T[10:00:00])})
       _other_vets = appointment_fixture()
 
-      assert ids(Appointments.list_vet_appointments(vet.id)) == [sooner.id, later.id]
+      found =
+        vet.id
+        |> Appointments.list_vet_appointments()
+        |> ids()
+
+      assert found == [sooner.id, later.id]
     end
 
-    test "can be limited to one date", %{day: day} do
+    test "can be limited to one date", %{day: day, next_day: next_day} do
       vet = vet_fixture()
       on_day = appointment_fixture(%{vet_id: vet.id, starts_at: local(day, ~T[10:00:00])})
-      appointment_fixture(%{vet_id: vet.id, starts_at: local(Date.add(day, 1), ~T[10:00:00])})
+      appointment_fixture(%{vet_id: vet.id, starts_at: local(next_day, ~T[10:00:00])})
 
-      assert ids(Appointments.list_vet_appointments(vet.id, date: day)) == [on_day.id]
+      found =
+        vet.id
+        |> Appointments.list_vet_appointments(date: day)
+        |> ids()
+
+      assert found == [on_day.id]
     end
 
     test "can be filtered by status" do
@@ -52,11 +72,18 @@ defmodule VetClinic.AppointmentsTest do
       scheduled = appointment_fixture(%{vet_id: vet.id})
       completed = past_appointment_fixture(%{vet_id: vet.id, status: :completed})
 
-      assert ids(Appointments.list_vet_appointments(vet.id, status: :completed)) ==
-               [completed.id]
+      history =
+        vet.id
+        |> Appointments.list_vet_appointments(status: :completed)
+        |> ids()
 
-      assert ids(Appointments.list_vet_appointments(vet.id, status: :scheduled)) ==
-               [scheduled.id]
+      upcoming =
+        vet.id
+        |> Appointments.list_vet_appointments(status: :scheduled)
+        |> ids()
+
+      assert history == [completed.id]
+      assert upcoming == [scheduled.id]
     end
   end
 
@@ -74,16 +101,27 @@ defmodule VetClinic.AppointmentsTest do
     test "returns all of the pet's appointments, ordered by time", context do
       _other_pets = appointment_fixture()
 
-      assert ids(Appointments.list_pet_appointments(context.pet.id)) ==
-               [context.completed.id, context.scheduled.id]
+      found =
+        context.pet.id
+        |> Appointments.list_pet_appointments()
+        |> ids()
+
+      assert found == [context.completed.id, context.scheduled.id]
     end
 
     test "can be filtered by status", context do
-      assert ids(Appointments.list_pet_appointments(context.pet.id, status: :completed)) ==
-               [context.completed.id]
+      history =
+        context.pet.id
+        |> Appointments.list_pet_appointments(status: :completed)
+        |> ids()
 
-      assert ids(Appointments.list_pet_appointments(context.pet.id, status: :scheduled)) ==
-               [context.scheduled.id]
+      upcoming =
+        context.pet.id
+        |> Appointments.list_pet_appointments(status: :scheduled)
+        |> ids()
+
+      assert history == [context.completed.id]
+      assert upcoming == [context.scheduled.id]
     end
   end
 
@@ -103,13 +141,21 @@ defmodule VetClinic.AppointmentsTest do
     test "returns every pet's appointments, archived pets included, ordered by time", context do
       _other_owners = appointment_fixture()
 
-      assert ids(Appointments.list_owner_appointments(context.owner.id)) ==
-               [context.completed.id, context.scheduled.id]
+      found =
+        context.owner.id
+        |> Appointments.list_owner_appointments()
+        |> ids()
+
+      assert found == [context.completed.id, context.scheduled.id]
     end
 
     test "can be filtered by status", context do
-      assert ids(Appointments.list_owner_appointments(context.owner.id, status: :scheduled)) ==
-               [context.scheduled.id]
+      upcoming =
+        context.owner.id
+        |> Appointments.list_owner_appointments(status: :scheduled)
+        |> ids()
+
+      assert upcoming == [context.scheduled.id]
     end
   end
 
@@ -218,8 +264,13 @@ defmodule VetClinic.AppointmentsTest do
     test "today is the current date in the clinic's time zone" do
       time_zone = Appointments.clinic_time_zone()
 
+      today =
+        time_zone
+        |> DateTime.now!()
+        |> DateTime.to_date()
+
       assert time_zone == Application.fetch_env!(:vet_clinic, :clinic_time_zone)
-      assert Appointments.today() == DateTime.to_date(DateTime.now!(time_zone))
+      assert Appointments.today() == today
     end
   end
 

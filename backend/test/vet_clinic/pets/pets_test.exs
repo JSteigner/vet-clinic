@@ -34,7 +34,12 @@ defmodule VetClinic.PetsTest do
 
     test "is refused while the owner is archived" do
       pet = pet_fixture()
-      {:ok, _owner} = Owners.delete_owner(Owners.get_owner(pet.owner_id))
+
+      {:ok, _owner} =
+        pet.owner_id
+        |> Owners.get_owner()
+        |> Owners.delete_owner()
+
       archived_pet = Pets.get_pet(pet.id, include_archived: true)
 
       assert {:error, changeset} = Pets.restore_pet(archived_pet)
@@ -51,7 +56,12 @@ defmodule VetClinic.PetsTest do
       {:ok, _} = Pets.delete_pet(pet_fixture(%{owner_id: owner.id, name: "Mochi"}))
       _other_owners_pet = pet_fixture()
 
-      assert Enum.map(Pets.list_owner_pets(owner.id), & &1.id) == [biscuit.id, rex.id]
+      found =
+        owner.id
+        |> Pets.list_owner_pets()
+        |> Enum.map(& &1.id)
+
+      assert found == [biscuit.id, rex.id]
     end
   end
 
