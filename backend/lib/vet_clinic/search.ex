@@ -7,17 +7,19 @@ defmodule VetClinic.Search do
 
   import Ecto.Query, warn: false
 
+  alias Ecto.{Query, Queryable}
+
   @doc """
   Narrows `query` to rows where any of `fields` matches `term` (case-insensitive,
   anywhere), or where `extra.(term)` holds. A `nil` term leaves the query as it
   is, listing everything.
   """
   @spec matching(
-          Ecto.Queryable.t(),
+          Queryable.t(),
           String.t() | nil,
           [atom()],
-          (String.t() -> Ecto.Query.dynamic_expr())
-        ) :: Ecto.Queryable.t()
+          (String.t() -> Query.dynamic_expr())
+        ) :: Queryable.t()
   def matching(query, term, fields, extra \\ fn _term -> dynamic(false) end)
 
   def matching(query, nil, _fields, _extra), do: query
@@ -34,7 +36,7 @@ defmodule VetClinic.Search do
   end
 
   @doc "The first `limit` results, ordered by name."
-  @spec first_by_name(Ecto.Queryable.t(), pos_integer()) :: Ecto.Query.t()
+  @spec first_by_name(Queryable.t(), pos_integer()) :: Query.t()
   def first_by_name(query, limit) do
     query
     |> order_by(:name)

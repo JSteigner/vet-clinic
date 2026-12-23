@@ -127,7 +127,11 @@ defmodule VetClinicWeb.Schema.OwnerTypesTest do
   describe "restoreOwner mutation" do
     test "restores the owner and their pets", %{conn: conn} do
       pet = pet_fixture()
-      {:ok, owner} = Clinic.delete_owner(Clinic.get_owner(pet.owner_id))
+
+      {:ok, owner} =
+        pet.owner_id
+        |> Clinic.get_owner()
+        |> Clinic.delete_owner()
 
       mutation = """
       mutation ($id: ID!) { restoreOwner(id: $id) { archivedAt pets { archivedAt } } }

@@ -10,13 +10,10 @@ defmodule VetClinic.Pets do
   import Ecto.Query, warn: false
   import VetClinic.Archivable
 
-  alias Ecto.Changeset
-  alias Ecto.Multi
+  alias Ecto.{Changeset, Multi}
 
-  alias VetClinic.Appointments
+  alias VetClinic.{Appointments, Repo, Search}
   alias VetClinic.Pets.Pet
-  alias VetClinic.Repo
-  alias VetClinic.Search
 
   @doc """
   An active pet by ID, or `nil`. Pass `include_archived: true` to also find

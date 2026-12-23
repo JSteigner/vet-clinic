@@ -7,14 +7,16 @@ defmodule VetClinicWeb.UserSocket do
   use Phoenix.Socket
   use Absinthe.Phoenix.Socket, schema: VetClinicWeb.Schema
 
+  alias Phoenix.Socket
+
   @impl true
-  @spec connect(map(), Phoenix.Socket.t(), map()) :: {:ok, Phoenix.Socket.t()}
+  @spec connect(map(), Socket.t(), map()) :: {:ok, Socket.t()}
   def connect(_params, socket, _connect_info) do
     {:ok, socket}
   end
 
   # Anonymous sockets: there's no auth yet, so no user to name them by.
   @impl true
-  @spec id(Phoenix.Socket.t()) :: nil
+  @spec id(Socket.t()) :: nil
   def id(_socket), do: nil
 end

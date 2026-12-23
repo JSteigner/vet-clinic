@@ -18,11 +18,7 @@ defmodule VetClinicWeb.Schema do
   alias Absinthe.Middleware
 
   alias VetClinic.Clinic
-  alias VetClinicWeb.Resolvers.Appointments
-  alias VetClinicWeb.Resolvers.Owners
-  alias VetClinicWeb.Resolvers.Pets
-  alias VetClinicWeb.Resolvers.Search
-  alias VetClinicWeb.Resolvers.Vets
+  alias VetClinicWeb.Resolvers.{Appointments, Owners, Pets, Search, Vets}
   alias VetClinicWeb.Schema.Middleware.ChangesetErrors
 
   # Absinthe's :date and :datetime scalars. A library module, so it's no

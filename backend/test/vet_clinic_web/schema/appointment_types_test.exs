@@ -62,7 +62,11 @@ defmodule VetClinicWeb.Schema.AppointmentTypesTest do
     test "returns the vet's appointments, optionally for a date", %{conn: conn} do
       tomorrow = appointment_fixture()
       next_week = appointment_fixture(%{vet_id: tomorrow.vet_id, starts_at: from_now(7, :day)})
-      date = Date.to_iso8601(clinic_date(tomorrow.starts_at))
+
+      date =
+        tomorrow.starts_at
+        |> clinic_date()
+        |> Date.to_iso8601()
 
       assert %{"data" => %{"vetAppointments" => all}} =
                graphql(conn, @query, %{vetId: tomorrow.vet_id})
@@ -118,7 +122,11 @@ defmodule VetClinicWeb.Schema.AppointmentTypesTest do
 
     test "shows an archived pet's history with includeArchived", %{conn: conn} do
       past = past_appointment_fixture()
-      {:ok, _pet} = Clinic.delete_pet(Clinic.get_pet(past.pet_id))
+
+      {:ok, _pet} =
+        past.pet_id
+        |> Clinic.get_pet()
+        |> Clinic.delete_pet()
 
       query = """
       query ($petId: ID!) { petAppointments(petId: $petId, includeArchived: true) { id } }

@@ -7,16 +7,18 @@ defmodule VetClinic.Archivable do
 
   import Ecto.Query, warn: false
 
+  alias Ecto.{Query, Queryable}
+
   @doc "Only records that aren't archived."
-  @spec active(Ecto.Queryable.t()) :: Ecto.Query.t()
+  @spec active(Queryable.t()) :: Query.t()
   def active(query), do: where(query, [r], is_nil(r.archived_at))
 
   @doc "Only archived records."
-  @spec archived(Ecto.Queryable.t()) :: Ecto.Query.t()
+  @spec archived(Queryable.t()) :: Query.t()
   def archived(query), do: where(query, [r], not is_nil(r.archived_at))
 
   @doc "Only active records, unless `include_archived` is true."
-  @spec maybe_active(Ecto.Queryable.t(), boolean() | nil) :: Ecto.Queryable.t()
+  @spec maybe_active(Queryable.t(), boolean() | nil) :: Queryable.t()
   def maybe_active(query, true = _include_archived), do: query
   def maybe_active(query, _include_archived), do: active(query)
 
@@ -24,8 +26,8 @@ defmodule VetClinic.Archivable do
   Only archived records when `archived` is true. Otherwise only active ones,
   unless `include_archived` is true.
   """
-  @spec archived_or_active(Ecto.Queryable.t(), boolean() | nil, boolean() | nil) ::
-          Ecto.Queryable.t()
+  @spec archived_or_active(Queryable.t(), boolean() | nil, boolean() | nil) ::
+          Queryable.t()
   def archived_or_active(query, archived, include_archived \\ false)
   def archived_or_active(query, true = _archived, _include_archived), do: archived(query)
 

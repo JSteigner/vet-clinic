@@ -5,6 +5,7 @@ defmodule VetClinic.Clinic do
   and `VetClinic.Appointments` contexts.
   """
 
+  alias Dataloader.Ecto, as: EctoSource
   alias Ecto.Changeset
 
   alias VetClinic.{Appointments, Errors, Owners, Pets, Repo, Vets}
@@ -16,9 +17,9 @@ defmodule VetClinic.Clinic do
   @doc """
   Dataloader source used by the GraphQL schema to batch association loads.
   """
-  @spec datasource() :: Dataloader.Ecto.t()
+  @spec datasource() :: EctoSource.t()
   def datasource do
-    Dataloader.Ecto.new(Repo)
+    EctoSource.new(Repo)
   end
 
   ## Errors

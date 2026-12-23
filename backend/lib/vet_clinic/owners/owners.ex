@@ -9,14 +9,10 @@ defmodule VetClinic.Owners do
   import Ecto.Query, warn: false
   import VetClinic.Archivable
 
-  alias Ecto.Changeset
-  alias Ecto.Multi
+  alias Ecto.{Changeset, Multi}
 
-  alias VetClinic.Appointments
+  alias VetClinic.{Appointments, Pets, Repo, Search}
   alias VetClinic.Owners.Owner
-  alias VetClinic.Pets
-  alias VetClinic.Repo
-  alias VetClinic.Search
 
   @spec list_owners() :: [Owner.t()]
   def list_owners do

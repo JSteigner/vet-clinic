@@ -57,9 +57,10 @@ defmodule VetClinic.ClinicTest do
     appointment = appointment_fixture()
     date = Clinic.today()
     tomorrow = Date.add(date, 1)
+    tomorrows_schedule = Clinic.list_daily_clinic_appointments(tomorrow)
 
     assert is_binary(Clinic.clinic_time_zone())
-    assert is_list(Clinic.list_daily_clinic_appointments(tomorrow))
+    assert is_list(tomorrows_schedule)
     assert [%{id: id}] = Clinic.list_vet_appointments(appointment.vet_id)
     assert id == appointment.id
     assert [%{id: ^id}] = Clinic.list_pet_appointments(appointment.pet_id, status: :scheduled)

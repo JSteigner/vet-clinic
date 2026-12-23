@@ -7,8 +7,7 @@ defmodule VetClinic.Vets do
 
   alias Ecto.Changeset
 
-  alias VetClinic.Repo
-  alias VetClinic.Search
+  alias VetClinic.{Repo, Search}
   alias VetClinic.Vets.Vet
 
   @spec list_vets() :: [Vet.t()]
