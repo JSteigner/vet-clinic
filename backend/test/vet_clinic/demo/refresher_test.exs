@@ -54,6 +54,35 @@ defmodule VetClinic.Demo.RefresherTest do
     assert log =~ "Demo refresh failed (down), retrying in 0 ms"
   end
 
+  describe "await_first_check/1" do
+    test "returns once the refresh has finished" do
+      test_pid = self()
+
+      refresh = fn ->
+        Process.sleep(50)
+        send(test_pid, :refresh_finished)
+        {:ok, :refreshed}
+      end
+
+      start_supervised!({Refresher, refresh: refresh})
+
+      assert Refresher.await_first_check() == :ok
+      assert_received :refresh_finished
+    end
+
+    test "gives up when the refresh takes too long" do
+      start_supervised!({Refresher, refresh: fn -> Process.sleep(:infinity) end})
+
+      log = capture_log(fn -> assert Refresher.await_first_check(10) == :ok end)
+
+      assert log =~ "Not waiting any longer for the demo data"
+    end
+
+    test "returns at once when demo mode is off" do
+      assert Refresher.await_first_check() == :ok
+    end
+  end
+
   # Returns once the first check has finished: the process answers only
   # after its handle_continue.
   defp start_refresher(opts \\ []) do

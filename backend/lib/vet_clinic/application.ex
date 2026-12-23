@@ -38,7 +38,7 @@ defmodule VetClinic.Application do
     :ok
   end
 
-  # Before the endpoint, so the refresh is first in line for the database.
+  # Before the endpoint, so the first API request finds it and waits.
   defp demo_children do
     if Application.get_env(:vet_clinic, :demo_mode, false),
       do: [VetClinic.Demo.Refresher],
