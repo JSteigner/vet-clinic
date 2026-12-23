@@ -150,6 +150,32 @@ describe('PetPage', () => {
     expect(screen.queryByRole('form', { name: 'Edit pet' })).not.toBeInTheDocument();
   });
 
+  test('shows an error and keeps the form open when saving fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      petQuery(),
+      visits(null, []),
+      {
+        request: {
+          query: UPDATE_PET,
+          variables: {
+            id: '10',
+            input: { name: 'Rex', species: 'DOG', breed: 'Beagle', birthDate: '2020-05-01' },
+          },
+        },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the pet: Something broke",
+    );
+    expect(screen.getByRole('form', { name: 'Edit pet' })).toBeInTheDocument();
+  });
+
   test('cancels editing without saving', async () => {
     const user = userEvent.setup();
     renderPage([petQuery(), visits(null, [])]);
@@ -266,6 +292,19 @@ describe('PetPage', () => {
     );
     // The date appears once the clinic's time zone has loaded.
     expect(await screen.findByText('Archived on November 14, 2026')).toBeInTheDocument();
+  });
+
+  test('shows other load errors as an alert', async () => {
+    renderPage([
+      {
+        request: { query: PET, variables: { id: '10', includeArchived: true } },
+        error: new Error('Network down'),
+      },
+    ]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the pet: Network down",
+    );
   });
 
   test('shows not found for an unknown pet', async () => {

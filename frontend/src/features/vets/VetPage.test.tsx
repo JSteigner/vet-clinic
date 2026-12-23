@@ -171,6 +171,29 @@ describe('VetPage', () => {
     expect(screen.queryByRole('form', { name: 'Edit vet' })).not.toBeInTheDocument();
   });
 
+  test('shows an error and keeps the form open when saving fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      vetQuery,
+      schedule(today, []),
+      {
+        request: {
+          query: UPDATE_VET,
+          variables: { id: '30', input: { name: 'Dr. Kim', email: 'kim@example.com' } },
+        },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the vet: Something broke",
+    );
+    expect(screen.getByRole('form', { name: 'Edit vet' })).toBeInTheDocument();
+  });
+
   test('deletes a vet with no appointments and returns to the list', async () => {
     const user = userEvent.setup();
     renderPage([vetQuery, schedule(today, []), deleted]);
@@ -207,6 +230,32 @@ describe('VetPage', () => {
       "Couldn't delete the vet: appointments still exist for this vet",
     );
     expect(screen.getByTestId('location')).toHaveTextContent('/vets/30');
+  });
+
+  test('shows an error when the schedule fails to load', async () => {
+    renderPage([
+      vetQuery,
+      {
+        request: { query: VET_APPOINTMENTS, variables: { vetId: '30', date: today } },
+        error: new Error('Network down'),
+      },
+    ]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the schedule: Network down",
+    );
+    // The rest of the page still works.
+    expect(screen.getByRole('heading', { name: 'Dr. Kim' })).toBeInTheDocument();
+  });
+
+  test('shows other load errors as an alert', async () => {
+    renderPage([
+      { request: { query: VET, variables: { id: '30' } }, error: new Error('Network down') },
+    ]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the vet: Network down",
+    );
   });
 
   test('shows not found for an unknown vet', async () => {
