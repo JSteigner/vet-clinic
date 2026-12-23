@@ -6,6 +6,8 @@ defmodule VetClinic.Demo.RefresherTest do
 
   import ExUnit.CaptureLog
 
+  alias DBConnection.ConnectionError
+
   alias VetClinic.Clinic
   alias VetClinic.Demo.Refresher
 
@@ -15,32 +17,13 @@ defmodule VetClinic.Demo.RefresherTest do
     assert length(Clinic.list_owners()) == 4
   end
 
-  test "checks once a day" do
-    pid = start_refresher(refresh: reporting_refresh())
-    assert_received :refresh_called
-
-    check_now(pid)
-    refute_received :refresh_called
-  end
-
-  test "checks again once the clinic's day has changed" do
-    pid = start_refresher(refresh: reporting_refresh())
-    assert_received :refresh_called
-
-    yesterday = Date.add(Clinic.today(), -1)
-    :sys.replace_state(pid, &%{&1 | checked_on: yesterday})
-
-    check_now(pid)
-    assert_received :refresh_called
-  end
-
   test "survives a database error and tries again" do
     test_pid = self()
     calls = :counters.new(1, [])
 
     refresh = fn ->
       :counters.add(calls, 1, 1)
-      if :counters.get(calls, 1) == 1, do: raise(DBConnection.ConnectionError, "down")
+      if :counters.get(calls, 1) == 1, do: raise(ConnectionError, "down")
       send(test_pid, :refresh_succeeded)
       {:ok, :current}
     end
@@ -54,7 +37,7 @@ defmodule VetClinic.Demo.RefresherTest do
     assert log =~ "Demo refresh failed (down), retrying in 0 ms"
   end
 
-  describe "await_first_check/1" do
+  describe "await_today/1" do
     test "returns once the refresh has finished" do
       test_pid = self()
 
@@ -66,20 +49,54 @@ defmodule VetClinic.Demo.RefresherTest do
 
       start_supervised!({Refresher, refresh: refresh})
 
-      assert Refresher.await_first_check() == :ok
+      assert Refresher.await_today() == :ok
       assert_received :refresh_finished
+    end
+
+    test "refreshes once a day, on the day's first request" do
+      pid = start_refresher(refresh: reporting_refresh())
+      assert_received :refresh_called
+
+      Refresher.await_today()
+      refute_received :refresh_called
+
+      yesterday = Date.add(Clinic.today(), -1)
+      :sys.replace_state(pid, &%{&1 | checked_on: yesterday})
+
+      Refresher.await_today()
+      assert_received :refresh_called
+
+      Refresher.await_today()
+      refute_received :refresh_called
+    end
+
+    test "doesn't try again for each request while a retry is due" do
+      test_pid = self()
+
+      refresh = fn ->
+        send(test_pid, :refresh_called)
+        raise(ConnectionError, "down")
+      end
+
+      capture_log(fn ->
+        start_refresher(refresh: refresh)
+        assert_received :refresh_called
+
+        assert Refresher.await_today() == :ok
+        refute_received :refresh_called
+      end)
     end
 
     test "gives up when the refresh takes too long" do
       start_supervised!({Refresher, refresh: fn -> Process.sleep(:infinity) end})
 
-      log = capture_log(fn -> assert Refresher.await_first_check(10) == :ok end)
+      log = capture_log(fn -> assert Refresher.await_today(10) == :ok end)
 
       assert log =~ "Not waiting any longer for the demo data"
     end
 
     test "returns at once when demo mode is off" do
-      assert Refresher.await_first_check() == :ok
+      assert Refresher.await_today() == :ok
     end
   end
 
@@ -89,11 +106,6 @@ defmodule VetClinic.Demo.RefresherTest do
     pid = start_supervised!({Refresher, opts})
     :sys.get_state(pid)
     pid
-  end
-
-  defp check_now(pid) do
-    send(pid, :check)
-    :sys.get_state(pid)
   end
 
   defp reporting_refresh do
