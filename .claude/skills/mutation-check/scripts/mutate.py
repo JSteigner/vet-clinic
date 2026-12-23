@@ -120,8 +120,15 @@ def mix_baseline(files):
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # The first line of a failure message tells an assertion from a crash. Vitest's
 # own matchers throw AssertionError; jest-dom's print "expect(element)...";
-# Testing Library's getBy/findBy queries are assertions too ("Unable to find").
-ASSERTION = re.compile(r"AssertionError|expect\(|TestingLibraryElementError")
+# Testing Library's queries are assertions too. getBy throws a
+# TestingLibraryElementError, but a findBy that times out can throw a plain
+# "Error: Unable to find ..." or "Error: Found multiple ...".
+ASSERTION = re.compile(
+    r"AssertionError|expect\(|TestingLibraryElementError|^Error: (Unable to find|Found multiple) "
+)
+# React removes the whole page when a component throws, and the queries then
+# fail to find anything. An empty page in the message means a crash.
+EMPTY_PAGE = re.compile(r"<body>\s*<div />\s*</body>|<body />")
 # A file-level error that means the mutant isn't valid code: Vite couldn't
 # transform it, or it broke an import. Other file-level errors (one thrown
 # while importing the module) fail every test in the file, as crashes.
@@ -145,6 +152,10 @@ def vitest(files):
         out = proc.stdout + proc.stderr
         data = json.loads(report.read_text()) if report.exists() else None
         return proc.returncode, data, out
+
+
+def is_assertion(message):
+    return bool(ASSERTION.search(message.splitlines()[0])) and not EMPTY_PAGE.search(message)
 
 
 def vitest_label(file_result, test):
@@ -173,8 +184,8 @@ def vitest_result(tests):
                 continue
             label = vitest_label(file_result, test)
             failed.append(label)
-            firsts = [ANSI.sub("", msg).strip().splitlines()[0] for msg in test["failureMessages"] if msg.strip()]
-            if not any(ASSERTION.search(first) for first in firsts):
+            messages = [ANSI.sub("", msg).strip() for msg in test["failureMessages"] if msg.strip()]
+            if not any(is_assertion(msg) for msg in messages):
                 crashed.append(label)
     return {"failed": failed, "crashed": crashed}
 
