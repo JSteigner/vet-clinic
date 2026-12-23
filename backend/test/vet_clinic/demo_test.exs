@@ -2,8 +2,7 @@ defmodule VetClinic.DemoTest do
   use VetClinic.DataCase, async: true
 
   alias VetClinic.Appointments.Appointment
-  alias VetClinic.Clinic
-  alias VetClinic.Demo
+  alias VetClinic.{Clinic, Demo}
 
   describe "seed/0" do
     test "adds vets, and owners with two pets each" do

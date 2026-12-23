@@ -21,6 +21,7 @@ defmodule VetClinic.Appointments.Appointment do
   @fields @required_fields ++ @optional_fields
 
   @updatable_fields ~w[starts_at reason vet_id]a
+  @status_fields ~w[status]a
 
   @statuses ~w[scheduled checked_in completed cancelled]a
 
@@ -81,8 +82,8 @@ defmodule VetClinic.Appointments.Appointment do
   @spec status_changeset(t(), map()) :: Changeset.t()
   def status_changeset(appointment, attrs) do
     appointment
-    |> cast(attrs, [:status])
-    |> validate_required([:status])
+    |> cast(attrs, @status_fields)
+    |> validate_required(@status_fields)
   end
 
   defp validate_future(changeset, field) do

@@ -1,8 +1,7 @@
 defmodule VetClinic.AppointmentsTest do
   use VetClinic.DataCase, async: true
 
-  alias VetClinic.Appointments
-  alias VetClinic.Pets
+  alias VetClinic.{Appointments, Pets}
 
   # A future date, so appointments on it can be booked through the API.
   setup do

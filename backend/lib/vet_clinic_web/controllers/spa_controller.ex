@@ -14,6 +14,8 @@ defmodule VetClinicWeb.SpaController do
 
   use VetClinicWeb, :controller
 
+  alias Plug.Conn
+
   @missing_build """
   The frontend isn't built. Run `npm run build` in frontend/ and copy dist/ \
   into backend/priv/static/, or use the Vite dev server at http://localhost:5173.
@@ -22,7 +24,7 @@ defmodule VetClinicWeb.SpaController do
   @doc """
   Sends `index.html`, or a 404 when the frontend isn't built.
   """
-  @spec index(Plug.Conn.t(), map()) :: Plug.Conn.t()
+  @spec index(Conn.t(), map()) :: Conn.t()
   def index(conn, _params) do
     path = index_path()
 

@@ -7,15 +7,13 @@ defmodule VetClinic.Fixtures do
   any parent records it needs (e.g. `pet_fixture/1` creates an owner).
   """
 
-  alias Faker.Cat
-  alias Faker.Person
+  alias Faker.{Cat, Person}
   alias Faker.Phone.EnUs, as: Phone
 
   alias VetClinic.Appointments.Appointment
-  alias VetClinic.Clinic
+  alias VetClinic.{Clinic, Repo}
   alias VetClinic.Owners.Owner
   alias VetClinic.Pets.Pet
-  alias VetClinic.Repo
   alias VetClinic.Vets.Vet
 
   @doc """

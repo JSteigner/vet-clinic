@@ -10,9 +10,8 @@ defmodule VetClinic.Demo do
   alias Ecto.Changeset
 
   alias VetClinic.Appointments.Appointment
-  alias VetClinic.Clinic
+  alias VetClinic.{Clinic, Repo}
   alias VetClinic.Owners.Owner
-  alias VetClinic.Repo
   alias VetClinic.Vets.Vet
 
   @type counts :: %{

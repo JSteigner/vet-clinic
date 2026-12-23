@@ -5,6 +5,8 @@ defmodule VetClinic.Application do
 
   use Application
 
+  alias VetClinicWeb.Endpoint
+
   @impl true
   def start(_type, _args) do
     children =
@@ -17,9 +19,9 @@ defmodule VetClinic.Application do
         demo_children() ++
         [
           # Start to serve requests, typically the last entry
-          VetClinicWeb.Endpoint,
+          Endpoint,
           # Pushes subscription results; needs the endpoint running first.
-          {Absinthe.Subscription, VetClinicWeb.Endpoint}
+          {Absinthe.Subscription, Endpoint}
         ]
 
     # See https://elixir.hexdocs.pm/Supervisor.html
@@ -32,7 +34,7 @@ defmodule VetClinic.Application do
   # whenever the application is updated.
   @impl true
   def config_change(changed, _new, removed) do
-    VetClinicWeb.Endpoint.config_change(changed, removed)
+    Endpoint.config_change(changed, removed)
     :ok
   end
 

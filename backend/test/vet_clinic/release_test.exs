@@ -3,6 +3,8 @@ defmodule VetClinic.ReleaseTest do
 
   import ExUnit.CaptureLog
 
+  alias DBConnection.ConnectionError
+
   alias VetClinic.Owners.Owner
   alias VetClinic.Release
 
@@ -35,7 +37,7 @@ defmodule VetClinic.ReleaseTest do
       calls = :counters.new(1, [])
 
       capture_log(fn ->
-        assert_raise DBConnection.ConnectionError, "down", fn ->
+        assert_raise ConnectionError, "down", fn ->
           Release.with_db_retries(failing(calls, 5), attempts: 3, delay_ms: 0)
         end
       end)
@@ -71,7 +73,7 @@ defmodule VetClinic.ReleaseTest do
       :counters.add(calls, 1, 1)
 
       if :counters.get(calls, 1) <= failures,
-        do: raise(DBConnection.ConnectionError, "down"),
+        do: raise(ConnectionError, "down"),
         else: :ok
     end
   end

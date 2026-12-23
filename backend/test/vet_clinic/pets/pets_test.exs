@@ -1,8 +1,7 @@
 defmodule VetClinic.PetsTest do
   use VetClinic.DataCase, async: true
 
-  alias VetClinic.Owners
-  alias VetClinic.Pets
+  alias VetClinic.{Owners, Pets}
 
   describe "get_pet/1" do
     test "returns the pet" do

@@ -11,8 +11,7 @@ defmodule VetClinic.Release do
 
   alias Ecto.Migrator
 
-  alias VetClinic.Demo
-  alias VetClinic.Repo
+  alias VetClinic.{Demo, Repo}
 
   @app :vet_clinic
 

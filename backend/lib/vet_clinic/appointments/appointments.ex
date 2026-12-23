@@ -6,9 +6,7 @@ defmodule VetClinic.Appointments do
 
   import Ecto.Query, warn: false
 
-  alias Ecto.Changeset
-  alias Ecto.Multi
-  alias Ecto.Query
+  alias Ecto.{Changeset, Multi, Query}
 
   alias VetClinic.Appointments.Appointment
   alias VetClinic.Repo

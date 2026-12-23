@@ -1,8 +1,7 @@
 defmodule VetClinic.ArchivableTest do
   use VetClinic.DataCase, async: true
 
-  alias VetClinic.Archivable
-  alias VetClinic.Owners
+  alias VetClinic.{Archivable, Owners}
   alias VetClinic.Owners.Owner
 
   setup do
