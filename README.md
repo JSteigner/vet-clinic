@@ -28,7 +28,7 @@ Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React +
 | Database | PostgreSQL 18 via Ecto |
 | Frontend | React 19, TypeScript 7 (strict), Vite 8, Apollo Client 4, React Router 7, Tailwind CSS 4, GraphQL Codegen |
 | Back-end quality | ExUnit with Faker, ExCoveralls (95% minimum), Credo (strict, `@spec` on every public function), Dialyzer, `mix format`, compile with warnings as errors, `mix xref` (no compile-time dependency chains), `mix hex.audit` |
-| Front-end quality | Vitest + Testing Library (90% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
+| Front-end quality | Vitest + Testing Library (95% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
 | Hosting | Fly.io (Docker image of the Phoenix release, Fly Managed Postgres), deployed by GitHub Actions |
 
 ## Status
@@ -205,7 +205,7 @@ mix coveralls.html    # browsable coverage report in cover/excoveralls.html
 ```bash
 cd frontend
 npm run check         # npm audit, then everything in check:code
-npm run check:code    # codegen check, tsc, oxlint, prettier, Vitest + 90% coverage; no audit, works offline
+npm run check:code    # codegen check, tsc, oxlint, prettier, Vitest + 95% coverage; no audit, works offline
 npm run e2e           # Playwright against its own Phoenix (test env) and Vite servers
 ```
 
