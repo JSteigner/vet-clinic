@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import { PRIMARY_BUTTON } from '../../components/styles';
 import type { CreateVetInput, VetsQuery } from '../../gql/graphql';
 import { byName } from '../../lib/format';
@@ -69,7 +70,7 @@ const VetsPage = () => {
       {error ? (
         <ErrorMessage error={error} prefix="Couldn't load the vets" />
       ) : !data ? (
-        <p className="text-slate-500">Loading…</p>
+        <Loading />
       ) : vets.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 py-12 text-center text-slate-500">
           No vets yet.

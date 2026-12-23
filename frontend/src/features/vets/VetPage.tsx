@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import ConfirmButton from '../../components/ConfirmButton';
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import NotFound from '../../components/NotFound';
 import { SECONDARY_BUTTON } from '../../components/styles';
 import type { VetsQuery } from '../../gql/graphql';
@@ -42,7 +43,7 @@ const VetPage = () => {
     );
   }
 
-  if (!data?.vet) return <p className="text-slate-500">Loading…</p>;
+  if (!data?.vet) return <Loading />;
 
   const { vet } = data;
 

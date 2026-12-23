@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import ArchivedBanner from '../../components/ArchivedBanner';
 import ConfirmButton from '../../components/ConfirmButton';
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import NotFound from '../../components/NotFound';
 import { SECONDARY_BUTTON } from '../../components/styles';
 import { isNotFound } from '../../lib/errors';
@@ -37,7 +38,7 @@ const PetPage = () => {
     );
   }
 
-  if (!data?.pet) return <p className="text-slate-500">Loading…</p>;
+  if (!data?.pet) return <Loading />;
 
   const { pet } = data;
 

@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import ErrorMessage from '../../components/ErrorMessage';
+import Loading from '../../components/Loading';
 import { INPUT, PRIMARY_BUTTON } from '../../components/styles';
 import { SEARCH } from './queries';
 import ResultLabel from './ResultLabel';
@@ -84,7 +85,7 @@ const SearchPage = () => {
       ) : error ? (
         <ErrorMessage error={error} prefix="Couldn't search" />
       ) : loading || !data ? (
-        <p className="text-sm text-slate-500">Searching…</p>
+        <Loading label="Searching…" />
       ) : groups.length === 0 ? (
         <p className="text-sm text-slate-500">
           {asksForArchivedVets(search) ? "Vets aren't archived." : 'No matches.'}

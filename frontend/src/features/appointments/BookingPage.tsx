@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import ErrorMessage from '../../components/ErrorMessage';
 import Field from '../../components/Field';
+import Loading from '../../components/Loading';
 import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../components/styles';
 import { fieldErrors } from '../../lib/errors';
 import { fromWallTime, nextQuarterHour, todayInZone, useClinicTimeZone } from '../../lib/time';
@@ -69,6 +70,8 @@ const BookingForm = () => {
   return (
     <section className="max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold">Book an appointment</h1>
+
+      {!options && <Loading />}
 
       {error && Object.keys(errors).length === 0 && (
         <ErrorMessage error={error} prefix="Couldn't book the visit" />
