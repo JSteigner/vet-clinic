@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import BookingLink from '../features/appointments/BookingLink';
 import SearchBox from '../features/search/SearchBox';
 import { useClinicTimeZone } from '../lib/time';
+import { useReloadOnNewDay } from '../lib/useReloadOnNewDay';
 
 const NAV = [
   { to: '/', label: 'Schedule' },
@@ -12,6 +13,7 @@ const NAV = [
 
 const Layout = () => {
   const timeZone = useClinicTimeZone();
+  useReloadOnNewDay();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

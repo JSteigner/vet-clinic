@@ -4,14 +4,14 @@ import { Link, useSearchParams } from 'react-router';
 import ErrorMessage from '../../components/ErrorMessage';
 import StatusBadge from '../../components/StatusBadge';
 import { SECONDARY_BUTTON } from '../../components/styles';
-import { formatDate, formatInZone, todayInZone, useClinicTimeZone } from '../../lib/time';
+import { formatDate, formatInZone, useClinicTimeZone, useToday } from '../../lib/time';
 import { VET_APPOINTMENTS } from './queries';
 
 /** A vet's visits on one day (`?date=`, default today in the clinic zone). */
 const VetSchedule = ({ vetId }: { vetId: string }) => {
   const timeZone = useClinicTimeZone();
   const [searchParams, setSearchParams] = useSearchParams();
-  const today = timeZone && todayInZone(timeZone);
+  const today = useToday();
   const date = searchParams.get('date') ?? today;
 
   const { data, error } = useQuery(VET_APPOINTMENTS, {
