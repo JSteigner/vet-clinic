@@ -4,6 +4,7 @@ import {
   formatDate,
   formatInZone,
   fromWallTime,
+  msUntilMidnight,
   nextQuarterHour,
   shiftDate,
   todayInZone,
@@ -20,6 +21,14 @@ describe('time helpers', () => {
   test('todayInZone uses the clinic date, not the UTC date', () => {
     // 03:00 UTC on the 12th is still the evening of the 11th in Chicago.
     expect(todayInZone(CHICAGO, new Date('2026-11-12T03:00:00Z'))).toBe('2026-11-11');
+  });
+
+  test("msUntilMidnight counts to the clinic's midnight, even when clocks change", () => {
+    const hour = 60 * 60 * 1000;
+
+    expect(msUntilMidnight(CHICAGO, new Date('2026-11-13T04:00:00Z'))).toBe(2 * hour);
+    // Clocks go back on November 1, so that day is 25 hours long.
+    expect(msUntilMidnight(CHICAGO, new Date('2026-11-01T05:00:00Z'))).toBe(25 * hour);
   });
 
   test('shiftDate moves by calendar days across months', () => {

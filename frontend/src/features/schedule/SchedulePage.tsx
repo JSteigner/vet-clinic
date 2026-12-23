@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import ErrorMessage from '../../components/ErrorMessage';
 import Loading from '../../components/Loading';
 import type { AppointmentStatus } from '../../gql/graphql';
-import { formatDate, shiftDate, todayInZone, useClinicTimeZone } from '../../lib/time';
+import { formatDate, shiftDate, useClinicTimeZone, useToday } from '../../lib/time';
 import AppointmentRow from './AppointmentRow';
 import { APPOINTMENT_CHANGED, DAILY_SCHEDULE, UPDATE_APPOINTMENT_STATUS } from './queries';
 
@@ -15,7 +15,7 @@ const NAV_BUTTON =
 const SchedulePage = () => {
   const timeZone = useClinicTimeZone();
   const [searchParams, setSearchParams] = useSearchParams();
-  const today = timeZone && todayInZone(timeZone);
+  const today = useToday();
   const date = searchParams.get('date') ?? today;
 
   const { data, error, refetch } = useQuery(DAILY_SCHEDULE, {

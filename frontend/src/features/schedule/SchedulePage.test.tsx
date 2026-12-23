@@ -1,7 +1,7 @@
 import type { MockLink } from '@apollo/client/testing';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { formatDate, fromWallTime, shiftDate, todayInZone } from '../../lib/time';
 import { renderWithProviders, TEST_TIME_ZONE } from '../../test/render';
@@ -218,5 +218,48 @@ describe('SchedulePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't update the visit: appointment not found",
     );
+  });
+
+  describe('when the clinic day changes', () => {
+    const beforeMidnight = new Date('2026-11-13T05:59:50Z');
+    const afterMidnight = new Date('2026-11-13T06:00:30Z');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(beforeMidnight);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const renderToday = async () => {
+      renderPage(
+        [
+          schedule('2026-11-12', [appointment({ reason: 'Old day' })]),
+          schedule('2026-11-13', [appointment({ id: '2', reason: 'New day' })]),
+        ],
+        '/',
+      );
+      expect(await screen.findByText(/Old day/)).toBeInTheDocument();
+    };
+
+    test('an open page moves to the new day at midnight', async () => {
+      await renderToday();
+
+      act(() => vi.advanceTimersByTime(30_000));
+
+      expect(await screen.findByText(/New day/)).toBeInTheDocument();
+      expect(screen.getByText('Friday, November 13, 2026')).toBeInTheDocument();
+    });
+
+    test('a page whose timer was paused moves on when someone returns to it', async () => {
+      await renderToday();
+
+      vi.setSystemTime(afterMidnight);
+      fireEvent(document, new Event('visibilitychange'));
+
+      expect(await screen.findByText(/New day/)).toBeInTheDocument();
+    });
   });
 });

@@ -26,11 +26,11 @@ defmodule VetClinic.Clinic do
   ## Demo
 
   @doc """
-  Waits for a public demo's daily data reset to finish, within a limit. See
+  Waits for today's demo data on a public demo, within a limit. See
   `VetClinic.Demo.Refresher`.
   """
   @spec await_demo_data() :: :ok
-  defdelegate await_demo_data(), to: Refresher, as: :await_first_check
+  defdelegate await_demo_data(), to: Refresher, as: :await_today
 
   ## Errors
 

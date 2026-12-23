@@ -28,7 +28,7 @@ Built with **Elixir/Phoenix + Absinthe (GraphQL)** on the back end and **React +
 | Database | PostgreSQL 18 via Ecto |
 | Frontend | React 19, TypeScript 7 (strict), Vite 8, Apollo Client 4, React Router 7, Tailwind CSS 4, GraphQL Codegen |
 | Back-end quality | ExUnit with Faker, ExCoveralls (95% minimum), Credo (strict, `@spec` on every public function), Dialyzer, `mix format`, compile with warnings as errors, `mix xref` (no compile-time dependency chains), `mix hex.audit` |
-| Front-end quality | Vitest + Testing Library (90% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
+| Front-end quality | Vitest + Testing Library (95% minimum on lines, statements, functions and branches), Playwright end-to-end tests, oxlint, Prettier, `npm audit` via audit-ci (allowlist with expiry dates) |
 | Hosting | Fly.io (Docker image of the Phoenix release, Fly Managed Postgres), deployed by GitHub Actions |
 
 ## Status
@@ -205,7 +205,7 @@ mix coveralls.html    # browsable coverage report in cover/excoveralls.html
 ```bash
 cd frontend
 npm run check         # npm audit, then everything in check:code
-npm run check:code    # codegen check, tsc, oxlint, prettier, Vitest + 90% coverage; no audit, works offline
+npm run check:code    # codegen check, tsc, oxlint, prettier, Vitest + 95% coverage; no audit, works offline
 npm run e2e           # Playwright against its own Phoenix (test env) and Vite servers
 ```
 
@@ -221,7 +221,7 @@ The app runs on [Fly.io](https://fly.io) as one Phoenix release that serves both
 - **Machine.** One `shared-cpu-1x` machine in `iad` ([`fly.toml`](fly.toml)). It stops when idle and starts on the next request, so the first visit after a quiet spell is a few seconds slower.
 - **Database.** Fly Managed Postgres, with the app's own database and user. Its connection string is the `DATABASE_URL` secret.
 - **Migrations.** Every deploy runs `bin/migrate` before starting the new version, and retries while a paused database wakes up.
-- **Demo data.** With `DEMO_MODE` on, the app erases the clinic's data and loads the demo data again once a day: when it starts, or at midnight in the clinic's time zone if it's running. That keeps the schedule full and clears whatever visitors changed. After a quiet night, the first visitor's pages open right away and say they're loading until the new data is ready. **Remove `DEMO_MODE` from `fly.toml` before using the app with real data.**
+- **Demo data.** With `DEMO_MODE` on, the app erases the clinic's data and loads the demo data again once a day: when it starts, or on the first request after midnight in the clinic's time zone if it's running. That keeps the schedule full and clears whatever visitors changed. After a quiet night, the first visitor's pages open right away and say they're loading until the new data is ready. **Remove `DEMO_MODE` from `fly.toml` before using the app with real data.**
 - **Automatic deploys.** [`fly-deploy.yml`](.github/workflows/fly-deploy.yml) runs `flyctl deploy` after the CI workflow passes on a push to `main`, using a deploy token for this app only (the `FLY_API_TOKEN` repository secret).
 
 | Secret or env var | Where it's set | Purpose |

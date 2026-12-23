@@ -1,7 +1,7 @@
 defmodule VetClinicWeb.Plugs.AwaitDemoData do
   @moduledoc """
-  Holds an API request until a public demo's daily data reset has finished,
-  so nobody is sent yesterday's data. Without demo mode it does nothing.
+  Holds an API request until a public demo has today's data. The first
+  request of a new day starts the reset. Without demo mode it does nothing.
 
   Only the API waits: pages open at once and can say that they're loading.
   """

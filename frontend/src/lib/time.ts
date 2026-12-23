@@ -1,6 +1,7 @@
 import { useQuery } from '@apollo/client/react';
 import { TZDate, tz } from '@date-fns/tz';
-import { addDays, format, parseISO } from 'date-fns';
+import { addDays, format, parseISO, startOfDay } from 'date-fns';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import { graphql } from '../gql';
 
@@ -27,6 +28,56 @@ export const formatInZone = (iso: string, zone: string, pattern = 'h:mm a'): str
 /** Today's date in `zone` as YYYY-MM-DD, the API's Date format. */
 export const todayInZone = (zone: string, now: Date = new Date()): string =>
   format(now, 'yyyy-MM-dd', { in: tz(zone) });
+
+/** Milliseconds from `now` until the next midnight in `zone`. */
+export const msUntilMidnight = (zone: string, now: Date = new Date()): number =>
+  startOfDay(addDays(now, 1, { in: tz(zone) })).getTime() - now.getTime();
+
+/**
+ * Lets the server's clock pass midnight too, in case this one runs ahead:
+ * asking early would get the old day's data.
+ */
+const CLOCK_MARGIN_MS = 2000;
+
+/**
+ * Calls `onChange` when the date in `zone` may have changed: just after
+ * midnight, and when someone returns to the page, since timers pause while a
+ * computer sleeps. Returns a function that stops watching.
+ */
+export const watchDay = (zone: string, onChange: () => void): (() => void) => {
+  let timer: ReturnType<typeof setTimeout>;
+
+  const waitForMidnight = () => {
+    timer = setTimeout(
+      () => {
+        onChange();
+        waitForMidnight();
+      },
+      msUntilMidnight(zone) + CLOCK_MARGIN_MS,
+    );
+  };
+
+  waitForMidnight();
+  document.addEventListener('visibilitychange', onChange);
+  window.addEventListener('focus', onChange);
+
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', onChange);
+    window.removeEventListener('focus', onChange);
+  };
+};
+
+/** Today's date in the clinic's zone, kept current; undefined while the zone loads. */
+export const useToday = (): string | undefined => {
+  const zone = useClinicTimeZone();
+  const subscribe = useCallback(
+    (onChange: () => void) => (zone ? watchDay(zone, onChange) : () => {}),
+    [zone],
+  );
+
+  return useSyncExternalStore(subscribe, () => (zone ? todayInZone(zone) : undefined));
+};
 
 /** A YYYY-MM-DD date moved by `days` calendar days. */
 export const shiftDate = (date: string, days: number): string =>
