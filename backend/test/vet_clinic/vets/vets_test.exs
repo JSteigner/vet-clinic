@@ -75,19 +75,19 @@ defmodule VetClinic.VetsTest do
   end
 
   describe "search_vets/2" do
-    setup do
-      %{
-        kim: vet_fixture(%{name: "Dr. Kim", email: "kim.#{unique_email()}"}),
-        lee: vet_fixture(%{name: "Dr. Lee", email: unique_email()})
-      }
-    end
-
     test "matches names and emails, case-insensitively" do
+      vet_fixture(%{name: "Dr. Kim", email: "dk@example.com"})
+      vet_fixture(%{name: "Dr. Lee", email: "sl@example.com"})
+
       assert names(Vets.search_vets("LEE", 5)) == ["Dr. Lee"]
-      assert names(Vets.search_vets("kim.", 5)) == ["Dr. Kim"]
+      assert names(Vets.search_vets("DK@", 5)) == ["Dr. Kim"]
     end
 
     test "lists vets by name for a nil term, up to the limit" do
+      vet_fixture(%{name: "Dr. Lee"})
+      vet_fixture(%{name: "Dr. Kim"})
+
+      assert names(Vets.search_vets(nil, 5)) == ["Dr. Kim", "Dr. Lee"]
       assert names(Vets.search_vets(nil, 1)) == ["Dr. Kim"]
     end
   end

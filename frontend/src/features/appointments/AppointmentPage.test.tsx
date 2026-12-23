@@ -134,6 +134,57 @@ describe('AppointmentPage', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
+  test('edits the reason', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      appointmentQuery(),
+      {
+        request: {
+          query: UPDATE_APPOINTMENT,
+          variables: { id: '1', input: { startsAt, vetId: '30', reason: 'Limping' } },
+        },
+        result: {
+          data: {
+            updateAppointment: {
+              __typename: 'Appointment',
+              id: '1',
+              startsAt,
+              reason: 'Limping',
+              vet: kim,
+            },
+          },
+        },
+      },
+    ]);
+
+    const reason = await screen.findByLabelText('Reason');
+    await user.clear(reason);
+    await user.type(reason, 'Limping');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Limping', { selector: 'dd' })).toBeInTheDocument();
+  });
+
+  test('shows save errors that belong to no field above the form', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      appointmentQuery(),
+      {
+        request: {
+          query: UPDATE_APPOINTMENT,
+          variables: { id: '1', input: { startsAt, vetId: '30', reason: 'Annual checkup' } },
+        },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the changes: Something broke",
+    );
+  });
+
   test('checks in the visit, after which it can no longer be edited', async () => {
     const user = userEvent.setup();
     renderPage([
@@ -154,6 +205,25 @@ describe('AppointmentPage', () => {
     expect(screen.queryByRole('form', { name: 'Edit appointment' })).not.toBeInTheDocument();
   });
 
+  test('shows an error when changing the status fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      appointmentQuery(),
+      {
+        request: { query: UPDATE_APPOINTMENT_STATUS, variables: { id: '1', status: 'CHECKED_IN' } },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Check in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't update the visit: Something broke",
+    );
+    // Still scheduled, so they can try again.
+    expect(screen.getByRole('button', { name: 'Check in' })).toBeEnabled();
+  });
+
   test('deletes after confirming and returns to that day', async () => {
     const user = userEvent.setup();
     renderPage([
@@ -170,6 +240,25 @@ describe('AppointmentPage', () => {
     // Wait for the schedule stand-in, then check which day it opened.
     expect(await screen.findByText('Schedule')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(`/?date=${tomorrow}`);
+  });
+
+  test('shows an error and stays on the page when deleting fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      appointmentQuery(),
+      {
+        request: { query: DELETE_APPOINTMENT, variables: { id: '1' } },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Delete appointment' }));
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't delete the visit: Something broke",
+    );
+    expect(screen.getByTestId('location')).toHaveTextContent('/appointments/1');
   });
 
   test('shows not found for an unknown appointment', async () => {

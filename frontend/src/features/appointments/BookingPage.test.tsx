@@ -242,6 +242,17 @@ describe('BookingPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/appointments/new');
   });
 
+  test('shows an error when the form options fail to load', async () => {
+    // Rendered directly: renderPage's own options mock would answer first.
+    renderWithProviders(<BookingPage />, {
+      mocks: [{ request: { query: BOOKING_OPTIONS }, error: new Error('Network down') }],
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the form: Network down",
+    );
+  });
+
   test('shows errors that belong to no field above the form', async () => {
     const user = userEvent.setup();
     renderPage([

@@ -233,6 +233,31 @@ describe('OwnerPage', () => {
     expect(screen.queryByRole('form', { name: 'Edit owner' })).not.toBeInTheDocument();
   });
 
+  test('shows an error and keeps the form open when saving fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      ownerQuery(),
+      {
+        request: {
+          query: UPDATE_OWNER,
+          variables: {
+            id: '20',
+            input: { name: 'Ana Lima', email: 'ana@example.com', phone: '555-0100' },
+          },
+        },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the owner: Something broke",
+    );
+    expect(screen.getByRole('form', { name: 'Edit owner' })).toBeInTheDocument();
+  });
+
   test('adds a pet, which joins the list from the cache', async () => {
     const user = userEvent.setup();
     renderPage([
@@ -257,6 +282,33 @@ describe('OwnerPage', () => {
     // No second OWNER mock: the new pet comes from the cache update, not a refetch.
     expect(await screen.findByRole('link', { name: 'Kiwi' })).toHaveAttribute('href', '/pets/13');
     expect(screen.queryByRole('form', { name: 'New pet' })).not.toBeInTheDocument();
+  });
+
+  test('shows an error and keeps the form open when adding a pet fails', async () => {
+    const user = userEvent.setup();
+    renderPage([
+      ownerQuery(),
+      {
+        request: {
+          query: CREATE_PET,
+          variables: {
+            input: { name: 'Kiwi', species: 'DOG', breed: null, birthDate: null, ownerId: '20' },
+          },
+        },
+        result: { errors: [{ message: 'Something broke' }] },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Add pet' }));
+    const form = within(screen.getByRole('form', { name: 'New pet' }));
+    await user.type(form.getByLabelText('Name'), 'Kiwi');
+    await user.click(form.getByRole('button', { name: 'Add pet' }));
+
+    expect(await form.findByRole('alert')).toHaveTextContent(
+      "Couldn't save the pet: Something broke",
+    );
+    // What they typed is still there to retry.
+    expect(form.getByLabelText('Name')).toHaveValue('Kiwi');
   });
 
   test('archives the owner after confirming', async () => {
@@ -311,6 +363,19 @@ describe('OwnerPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't restore the owner: Something broke",
+    );
+  });
+
+  test('shows other load errors as an alert', async () => {
+    renderPage([
+      {
+        request: { query: OWNER, variables: { id: '20', includeArchived: true } },
+        error: new Error('Network down'),
+      },
+    ]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load the owner: Network down",
     );
   });
 

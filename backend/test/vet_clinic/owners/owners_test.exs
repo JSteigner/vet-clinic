@@ -176,32 +176,32 @@ defmodule VetClinic.OwnersTest do
   end
 
   describe "search_owners/2" do
-    setup do
-      %{
-        maria: owner_fixture(%{name: "Maria Lopez", email: unique_email(), phone: "555-0101"}),
-        james: owner_fixture(%{name: "James Carter", email: "jc.#{unique_email()}", phone: nil})
-      }
-    end
-
     test "matches names and emails, case-insensitively" do
+      owner_fixture(%{name: "Maria Lopez", email: "ml@example.com"})
+      owner_fixture(%{name: "James Carter", email: "jc@example.com"})
+
       assert names(Owners.search_owners("LOP", limit: 5)) == ["Maria Lopez"]
-      assert names(Owners.search_owners("jc.", limit: 5)) == ["James Carter"]
+      assert names(Owners.search_owners("JC@", limit: 5)) == ["James Carter"]
     end
 
     test "matches phone numbers by their digits, with or without punctuation" do
+      owner_fixture(%{name: "Maria Lopez", email: "ml@example.com", phone: "555-0101"})
+      owner_fixture(%{name: "James Carter", email: "jc@example.com", phone: nil})
+
       assert names(Owners.search_owners("5550101", limit: 5)) == ["Maria Lopez"]
       assert names(Owners.search_owners("555 01", limit: 5)) == ["Maria Lopez"]
     end
 
-    test "searches archived owners only when asked", %{maria: maria} do
-      {:ok, _} = Owners.delete_owner(maria)
+    test "searches archived owners only when asked" do
+      {:ok, _} = Owners.delete_owner(owner_fixture(%{name: "Maria Lopez"}))
 
-      assert names(Owners.search_owners("maria", limit: 5)) == []
+      assert Owners.search_owners("maria", limit: 5) == []
       assert names(Owners.search_owners("maria", archived: true, limit: 5)) == ["Maria Lopez"]
     end
 
-    test "searches archived owners alongside active ones with include_archived", %{maria: maria} do
-      {:ok, _} = Owners.delete_owner(maria)
+    test "searches archived owners alongside active ones with include_archived" do
+      owner_fixture(%{name: "James Carter"})
+      {:ok, _} = Owners.delete_owner(owner_fixture(%{name: "Maria Lopez"}))
 
       assert names(Owners.search_owners(nil, include_archived: true, limit: 5)) ==
                ["James Carter", "Maria Lopez"]
@@ -211,6 +211,9 @@ defmodule VetClinic.OwnersTest do
     end
 
     test "lists owners by name for a nil term, up to the limit" do
+      owner_fixture(%{name: "Maria Lopez"})
+      owner_fixture(%{name: "James Carter"})
+
       assert names(Owners.search_owners(nil, limit: 5)) == ["James Carter", "Maria Lopez"]
       assert names(Owners.search_owners(nil, limit: 1)) == ["James Carter"]
     end
