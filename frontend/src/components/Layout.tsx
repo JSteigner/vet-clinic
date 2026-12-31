@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 
 import BookingLink from '../features/appointments/BookingLink';
 import SearchBox from '../features/search/SearchBox';
@@ -19,7 +19,9 @@ const Layout = () => {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-4 sm:px-6">
-          <span className="text-lg font-semibold whitespace-nowrap">🐾 Vet Clinic</span>
+          <Link to="/" className="text-lg font-semibold whitespace-nowrap hover:text-teal-700">
+            <span aria-hidden="true">🐾</span> Vet Clinic
+          </Link>
           <nav aria-label="Main" className="flex gap-1">
             {NAV.map(({ to, label }) => (
               <NavLink

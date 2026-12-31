@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import OwnersPage from '../features/owners/OwnersPage';
 import { OWNERS } from '../features/owners/queries';
+import LocationDisplay from '../test/LocationDisplay';
 import { renderWithProviders } from '../test/render';
 import Layout from './Layout';
 
@@ -62,5 +63,21 @@ describe('Layout', () => {
     await act(() => vi.advanceTimersByTimeAsync(1000));
 
     expect(screen.getByText('Before midnight')).toBeInTheDocument();
+  });
+
+  test('the title links to the schedule', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="*" element={<LocationDisplay />} />
+        </Route>
+      </Routes>,
+      { route: '/owners' },
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Vet Clinic' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 });
