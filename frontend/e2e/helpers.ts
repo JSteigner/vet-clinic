@@ -1,5 +1,5 @@
 import { TZDate, tz } from '@date-fns/tz';
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { addDays, format } from 'date-fns';
 
 // Setup goes straight to the API with plain GraphQL strings: the UI is what
@@ -106,4 +106,34 @@ export const trackSubscriptions = (page: Page) => {
   });
 
   return () => expect.poll(() => sent > 0 && acknowledged >= sent).toBe(true);
+};
+
+/**
+ * Lets a test cut the page's websocket and bring it back. While it's down, the
+ * page's attempts to reconnect fail too. Call before the page navigates.
+ */
+export const controlConnection = async (page: Page) => {
+  let down = false;
+  let open: WebSocketRoute[] = [];
+
+  await page.routeWebSocket(`${API_ORIGIN.replace('http', 'ws')}/socket/**`, async (socket) => {
+    if (down) {
+      await socket.close();
+      return;
+    }
+
+    open.push(socket);
+    socket.connectToServer();
+  });
+
+  return {
+    drop: async () => {
+      down = true;
+      await Promise.all(open.map((socket) => socket.close()));
+      open = [];
+    },
+    restore: () => {
+      down = false;
+    },
+  };
 };
