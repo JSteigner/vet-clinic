@@ -19,17 +19,31 @@ type Reply = { status: 'ok' | 'error'; response: unknown; deferred?: boolean };
 /**
  * A fake phoenix Socket: records pushes, answers each `doc` push with the
  * next queued reply (or holds a deferred one until `release()`), and lets
- * tests emit socket messages.
+ * tests emit socket messages. The channel joins at once unless `joins` is
+ * false; `drop()` loses the connection and `join()` (re)joins the channel.
  */
-const fakeSocket = () => {
+const fakeSocket = ({ joins = true } = {}) => {
   const pushes: { event: string; payload: unknown }[] = [];
   const replies: Reply[] = [];
   const handlers = new Map<string, (message: Message) => void>();
+  const joinHooks: (() => void)[] = [];
   let release = () => {};
   let nextRef = 0;
 
   const channel = {
-    join: vi.fn(),
+    state: 'closed',
+    join() {
+      const push = {
+        receive(status: string, callback: () => void) {
+          if (status === 'ok') joinHooks.push(callback);
+          if (status === 'ok' && joins) join();
+
+          return push;
+        },
+      };
+
+      return push;
+    },
     push(event: string, payload: unknown) {
       pushes.push({ event, payload });
       const reply = event === 'doc' ? replies.shift() : undefined;
@@ -47,6 +61,12 @@ const fakeSocket = () => {
 
       return push;
     },
+  };
+
+  // Like phoenix, runs the join's "ok" hooks on the first join and every rejoin.
+  const join = () => {
+    channel.state = 'joined';
+    joinHooks.forEach((hook) => hook());
   };
 
   const socket = {
@@ -68,6 +88,10 @@ const fakeSocket = () => {
     handlers,
     reply: (reply: Reply) => replies.push(reply),
     release: () => release(),
+    join,
+    drop: () => {
+      channel.state = 'errored';
+    },
     emit: (message: Message) => handlers.forEach((handler) => handler(message)),
     connect: socket.connect,
   };
@@ -129,6 +153,65 @@ describe('createAbsintheLink', () => {
     const result = firstValueFrom(subscribe(createAbsintheLink(fake.socket)));
 
     await expect(result).rejects.toThrow('Subscription failed: {"errors":[{"message":"bad doc"}]}');
+  });
+
+  test('waits for the channel to join before subscribing', () => {
+    const fake = fakeSocket({ joins: false });
+
+    subscribe(createAbsintheLink(fake.socket)).subscribe();
+    expect(fake.pushes).toHaveLength(0);
+
+    fake.join();
+    expect(fake.pushes.map(({ event }) => event)).toEqual(['doc']);
+  });
+
+  test('subscribes again after a lost connection, and says so once it is live', () => {
+    const fake = fakeSocket();
+    const onResume = vi.fn();
+    const received = vi.fn();
+    fake.reply({ status: 'ok', response: { subscriptionId: 'sub:1' } });
+    fake.reply({ status: 'ok', response: { subscriptionId: 'sub:2' }, deferred: true });
+
+    subscribe(createAbsintheLink(fake.socket, onResume)).subscribe(received);
+    fake.drop();
+    fake.join();
+    expect(onResume).not.toHaveBeenCalled();
+
+    fake.release();
+    fake.emit({
+      topic: 'sub:2',
+      event: 'subscription:data',
+      payload: { result: { data: { appointmentChanged: { id: '7' } } } },
+    });
+
+    expect(onResume).toHaveBeenCalledOnce();
+    expect(received).toHaveBeenCalledExactlyOnceWith({
+      data: { appointmentChanged: { id: '7' } },
+    });
+  });
+
+  test('subscribes once when the subscription starts while disconnected', () => {
+    const fake = fakeSocket();
+    const link = createAbsintheLink(fake.socket);
+    subscribe(link).subscribe().unsubscribe();
+    fake.drop();
+    fake.pushes.length = 0;
+
+    subscribe(link).subscribe();
+    fake.join();
+
+    expect(fake.pushes.map(({ event }) => event)).toEqual(['doc']);
+  });
+
+  test("doesn't bring back an ended subscription after a lost connection", () => {
+    const fake = fakeSocket();
+    fake.reply({ status: 'ok', response: { subscriptionId: 'sub:1' } });
+
+    subscribe(createAbsintheLink(fake.socket)).subscribe().unsubscribe();
+    fake.drop();
+    fake.join();
+
+    expect(fake.pushes.map(({ event }) => event)).toEqual(['doc', 'unsubscribe']);
   });
 
   test('connects the socket once for many subscriptions', () => {

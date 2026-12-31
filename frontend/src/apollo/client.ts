@@ -11,7 +11,11 @@ const apiUrl: string = import.meta.env.VITE_API_URL ?? window.location.origin;
 // Queries and mutations go over HTTP; subscriptions over the Phoenix socket.
 const link = ApolloLink.split(
   ({ operationType }) => operationType === OperationTypeNode.SUBSCRIPTION,
-  createAbsintheLink(new Socket(`${apiUrl.replace(/^http/, 'ws')}/socket`)),
+  createAbsintheLink(new Socket(`${apiUrl.replace(/^http/, 'ws')}/socket`), () => {
+    // Back after a lost connection: reload what's on screen, since changes were
+    // missed. Each page shows its own query's error, so a failure needs no handling.
+    client.refetchQueries({ include: 'active' }).catch(() => {});
+  }),
   new HttpLink({ uri: `${apiUrl}/api/graphql` }),
 );
 
